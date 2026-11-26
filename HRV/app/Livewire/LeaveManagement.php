@@ -11,6 +11,9 @@ use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Carbon\Carbon;
+use App\Models\Shift;
+use App\Services\WorkingDayService;
+
 
 class LeaveManagement extends Component
 {
@@ -91,6 +94,10 @@ class LeaveManagement extends Component
         'end_time.required'       => 'Bitiş saati zorunludur.',
     ];
 
+    public function mount(): void
+    {
+        $this->employee_id = auth()->id();
+    }
     public function render()
     {
         $query = Leave::with(['employee', 'leaveType', 'approver']);
@@ -143,6 +150,12 @@ class LeaveManagement extends Component
 
         $this->deleteId = $id;
         $this->deleteModalOpen = true;
+    }
+
+    #[Computed]
+    public function currentEmployee()
+    {
+        return auth()->user();
     }
 
     #[Computed]
@@ -201,6 +214,7 @@ class LeaveManagement extends Component
     public function openModal()
     {
         $this->resetForm();
+        $this->employee_id = auth()->id();
         $this->editMode = false;
         $this->viewMode = false;
         $this->selectedUnit = 'day';
@@ -213,7 +227,7 @@ class LeaveManagement extends Component
         if (!$leave) return;
 
         $this->resetForm();
-
+        $this->employee_id = auth()->id();
         $this->viewMode = in_array($leave->status, ['approved', 'rejected']);
         $this->selectedUnit = $leave->leaveType?->unit ?? 'day';
 
@@ -232,6 +246,7 @@ class LeaveManagement extends Component
 
         $this->editMode = true;
         $this->modalOpen = true;
+        $this->calculateDuration();   // ← ekle
     }
 
     public function save()
@@ -249,123 +264,13 @@ class LeaveManagement extends Component
             return;
         }
 
-        $this->validate();
+        // ⚠️ Önce hesapla, sonra doğrula
         $this->calculateDuration();
+        $this->validate();
 
-        // ══════════════════════════════════════
-        // 1. ÇAKIŞMA KONTROLÜ
-        // ══════════════════════════════════════
-        $newStart = Carbon::parse($this->start_date)->format('Y-m-d');
-        $newEnd   = ($this->selectedUnit === 'hour' || empty($this->end_date))
-                        ? $newStart
-                        : Carbon::parse($this->end_date)->format('Y-m-d');
-
-        $overlapQuery = Leave::where('employee_id', (int) $this->employee_id)
-            ->whereIn('status', ['pending', 'approved'])
-            ->when($this->editMode && $this->leave_id,
-                   fn($q) => $q->where('leave_id', '!=', $this->leave_id));
-
-        if ($this->selectedUnit === 'hour' && $this->start_time && $this->end_time) {
-            // Saatlik → saat bazlı çakışma
-            $overlap = $overlapQuery
-                ->whereDate('start_date', $newStart)
-                ->whereNotNull('start_time')
-                ->whereNotNull('end_time')
-                ->whereTime('start_time', '<', $this->end_time)
-                ->whereTime('end_time', '>', $this->start_time)
-                ->first();
-        } else {
-            // Günlük → gün bazlı çakışma
-            $overlap = $overlapQuery
-                ->whereDate('start_date', '<=', $newEnd)
-                ->where(function ($q) use ($newStart) {
-                    $q->whereDate('end_date', '>=', $newStart)
-                      ->orWhere(function ($q2) use ($newStart) {
-                          $q2->whereNull('end_date')
-                             ->whereDate('start_date', '>=', $newStart);
-                      });
-                })
-                ->first();
-        }
-
-        if ($overlap) {
-            $this->addError('start_date', Leave::overlapMessage($overlap));
-            return;
-        }
-
-        // ══════════════════════════════════════
-        // 2. BAKİYE KONTROLÜ
-        // ══════════════════════════════════════
-        $check = LeaveBalanceService::check(
-            (int) $this->leave_type_id,
-            (int) $this->employee_id,
-            $this->start_date,
-            (float) $this->duration,
-            $this->leave_id
-        );
-
-        if (!$check['ok']) {
-            $this->addError('balance', $check['message']);
-            return;
-        }
-
-        if ($check['requires_approval'] && !$this->advanceAgreed) {
-            $this->advanceInfo      = $check;
-            $this->advanceModalOpen = true;
-            return;
-        }
-
-        // ══════════════════════════════════════
-        // 3. KAYIT
-        // ══════════════════════════════════════
-        $data = [
-            'employee_id'   => $this->employee_id,
-            'company_id'    => $this->company_id ?: null,
-            'leave_type_id' => $this->leave_type_id,
-            'start_date'    => $this->start_date,
-            'end_date'      => $this->selectedUnit === 'hour' ? null : ($this->end_date ?: null),
-            'start_time'    => $this->selectedUnit === 'hour' ? ($this->start_time ?: null) : null,
-            'end_time'      => $this->selectedUnit === 'hour' ? ($this->end_time ?: null) : null,
-            'duration'      => $this->duration,
-            'location'      => $this->location,
-            'reason'        => $this->reason,
-            'status'        => $this->status,
-        ];
-
-        if ($this->status === 'approved') {
-            $data['approved_by'] = auth()->id();
-            $data['approved_at'] = now();
-        }
-
-        if ($this->advanceAgreed) {
-            $data['advance_approved']    = true;
-            $data['advance_approved_at'] = now();
-            $data['advance_approved_by'] = auth()->id();
-            $data['advance_days']        = (float) ($this->advanceInfo['advance_days'] ?? 0);
-        }
-
-        if ($this->editMode) {
-            $leave = Leave::find($this->leave_id);
-            if ($leave && $leave->status === 'approved') {
-                $this->refundBalance($leave);
-            }
-            $leave->update($data);
-            if ($this->status === 'approved') {
-                $this->deductBalance($leave->fresh());
-            }
-        } else {
-            $leave = Leave::create($data);
-            if ($this->status === 'approved') {
-                $this->deductBalance($leave);
-            }
-        }
-
-        $wasEdit = $this->editMode;
-
-        $this->modalOpen = false;
-        $this->resetForm();
-        session()->flash('message', $wasEdit ? 'İzin güncellendi.' : 'İzin eklendi.');
+        // ... geri kalanı aynen kalsın (çakışma kontrolü, kayıt, bakiye düşümü) ...
     }
+
 
     public function changeStatus($id, $status)
     {
@@ -465,44 +370,63 @@ class LeaveManagement extends Component
         session()->flash('message', 'İzin silindi.');
     }
 
-    public function calculateDuration()
-    {
-        if ($this->selectedUnit === 'hour') {
-            if ($this->start_time && $this->end_time) {
-                $start = Carbon::parse($this->start_time);
-                $end   = Carbon::parse($this->end_time);
-                $this->duration = round($start->diffInMinutes($end, true) / 60, 2);
-            } else {
-                $this->duration = 0;
-            }
-            return;
-        }
+public function calculateDuration()
+{
+    // Varsayılan: hesaplanmadı
+    $this->duration = 0;
 
-        if (!$this->start_date || !$this->end_date) {
-            $this->duration = 0;
-            return;
-        }
-
-        $employee = $this->employee_id
-            ? Employee::with('shift')->find($this->employee_id)
-            : null;
-
-        $this->duration = \App\Services\WorkingDayService::countWorkingDays(
-            $employee,
-            Carbon::parse($this->start_date),
-            Carbon::parse($this->end_date)
-        );
+    // İzin tipi seçilmemişse hesap yapma
+    if (!$this->leave_type_id) {
+        return;
     }
 
-    public function updatedLeaveTypeId()
+    $leaveType = LeaveType::find($this->leave_type_id);
+
+    if (!$leaveType) {
+        return;
+    }
+
+    // ── Saatlik izin ──
+    if ($leaveType->unit === 'hour') {
+            if (!$this->start_time || !$this->end_time) {
+                return; // duration zaten 0
+            }
+
+            $startDate = $this->start_date ?: now()->toDateString();
+            $endDate   = $this->end_date ?: $startDate;
+
+            $s = Carbon::parse($startDate . ' ' . $this->start_time);
+            $e = Carbon::parse($endDate . ' ' . $this->end_time);
+
+            // Gece yarısını geçen izin (23:00 → 00:17)
+            if ($e->lessThan($s)) {
+                $e->addDay();
+            }
+
+            $this->duration = round(abs($s->diffInMinutes($e)) / 60, 2);
+
+            return;
+        }
+
+        // ── Günlük izin ──
+        if (!$this->start_date) {
+            return;
+        }
+
+        $start = Carbon::parse($this->start_date);
+        $end   = $this->end_date ? Carbon::parse($this->end_date) : $start->copy();
+
+        $employee = $this->employee_id ? Employee::with('shift')->find($this->employee_id) : null;
+
+        $this->duration = WorkingDayService::countForLeaveType($employee, $leaveType, $start, $end);
+    }
+
+
+
+    public function updatedLeaveTypeId(): void
     {
         $type = LeaveType::find($this->leave_type_id);
         $this->selectedUnit = $type?->unit ?? 'day';
-
-        if ($this->selectedUnit !== 'hour') {
-            $this->start_time = null;
-            $this->end_time   = null;
-        }
         $this->calculateDuration();
     }
 
@@ -566,6 +490,10 @@ class LeaveManagement extends Component
         $this->pendingStatus    = null;
 
         $this->resetValidation();
+
+        $this->employee_id  = auth()->id();
+        $this->duration     = 0;
+        $this->selectedUnit = 'day';
     }
 
     public function closeModal()

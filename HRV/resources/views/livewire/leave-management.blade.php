@@ -364,14 +364,23 @@
                                 <!-- Start Date -->
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Start Date <span class="text-danger">*</span></label>
-                                    <input type="date" wire:model.live="start_date" class="form-control @error('start_date') is-invalid @enderror" @if($viewMode ?? false) disabled @endif>
+                                    <input type="date"
+                                        wire:model.live="start_date"
+                                        wire:click="calculateDuration"
+                                        class="form-control @error('start_date') is-invalid @enderror"
+                                        @if($viewMode ?? false) disabled @endif>
                                     @error('start_date') <div class="invalid-feedback">{{ $message }}</div> @enderror
                                 </div>
                                 <!-- End Date (daily only) -->
                                 @if($selectedUnit !== 'hour')
                                 <div class="col-md-6 mb-3" id="end-date-field">
                                     <label class="form-label">End Date</label>
-                                    <input type="date" wire:model.live="end_date" class="form-control @error('end_date') is-invalid @enderror" @if($viewMode ?? false) disabled @endif>
+                                    <input type="date"
+                                        wire:model.live="end_date"
+                                        wire:click="calculateDuration"
+                                        class="form-control @error('end_date') is-invalid @enderror"
+                                        @if($viewMode ?? false) disabled @endif>
+
                                     @error('end_date') <div class="invalid-feedback">{{ $message }}</div> @enderror
                                 </div>
                                 @endif
@@ -379,7 +388,11 @@
                                 @if($selectedUnit === 'hour')
                                 <div class="col-md-6 mb-3" id="start-time-field">
                                     <label class="form-label">Start Time</label>
-                                    <input type="time" wire:model.live="start_time" class="form-control @error('start_time') is-invalid @enderror" @if($viewMode ?? false) disabled @endif>
+                                    <input type="time"
+                                        wire:model.live="start_time"
+                                        wire:click="calculateDuration"
+                                        class="form-control @error('start_time') is-invalid @enderror"
+                                        @if($viewMode ?? false) disabled @endif>
                                     @error('start_time') <div class="invalid-feedback">{{ $message }}</div> @enderror
                                 </div>
                                 @endif
@@ -387,7 +400,11 @@
                                 @if($selectedUnit === 'hour')
                                 <div class="col-md-6 mb-3" id="end-time-field">
                                     <label class="form-label">End Time</label>
-                                    <input type="time" wire:model.live="end_time" class="form-control @error('end_time') is-invalid @enderror" @if($viewMode ?? false) disabled @endif>
+                                    <input type="time"
+                                        wire:model.live="end_time"
+                                        wire:click="calculateDuration"
+                                        class="form-control @error('end_time') is-invalid @enderror"
+                                        @if($viewMode ?? false) disabled @endif>
                                     @error('end_time') <div class="invalid-feedback">{{ $message }}</div> @enderror
                                 </div>
                                 @endif
@@ -405,13 +422,19 @@
                                     <label class="form-label">Duration</label>
                                     @if($start_time && $end_time)
                                         @php
-                                            $minutes = \Carbon\Carbon::parse($start_time)->diffInMinutes(\Carbon\Carbon::parse($end_time));
-                                            $hours = floor($minutes / 60);
-                                            $mins = $minutes % 60;
-                                            $sure = '';
-                                            if ($hours > 0) $sure .= $hours . ' Saat';
-                                            if ($mins > 0) $sure .= ($hours > 0 ? ' ' : '') . $mins . ' Dakika';
-                                            if ($sure === '') $sure = $minutes . ' Dakika';
+                                            // $duration saat cinsinden (ör. 1.28) — mutlak değer al, dakikaya çevir
+                                            $totalMinutes = (int) round(abs((float) $duration) * 60);
+                                            $hours = intdiv($totalMinutes, 60);
+                                            $mins  = $totalMinutes % 60;
+
+                                            $sure = trim(
+                                                ($hours > 0 ? $hours . ' Saat' : '') .
+                                                ($mins > 0 ? ($hours > 0 ? ' ' : '') . $mins . ' Dakika' : '')
+                                            );
+
+                                            if ($sure === '') {
+                                                $sure = '0 Dakika';
+                                            }
                                         @endphp
                                         <input type="text" class="form-control" value="{{ $sure }}" readonly disabled>
                                     @else

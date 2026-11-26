@@ -4,11 +4,32 @@ namespace App\Services;
 
 use App\Models\Employee;
 use App\Models\Holiday;
+use App\Models\LeaveType;
 use App\Models\Shift;
 use Carbon\Carbon;
 
 class WorkingDayService
 {
+    /**
+     * İzin tipine göre gün sayısı:
+     * - business_day → vardiya çalışma günleri − resmi tatiller
+     * - calendar_day → tüm takvim günleri (iş görmezlik, babalık izni vb.)
+     */
+    public static function countForLeaveType(
+        ?Employee $employee,
+        ?LeaveType $leaveType,
+        Carbon $start,
+        Carbon $end
+    ): float {
+        if ($leaveType && $leaveType->day_type === 'calendar_day') {
+            return (float) (
+                $start->copy()->startOfDay()->diffInDays($end->copy()->startOfDay()) + 1
+            );
+        }
+
+        return self::countWorkingDays($employee, $start, $end);
+    }
+
     /**
      * Çalışanın vardiyasına göre iş günü sayısı
      *

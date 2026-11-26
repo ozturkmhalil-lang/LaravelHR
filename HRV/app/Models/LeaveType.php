@@ -35,12 +35,14 @@ class LeaveType extends Model
         'code',
         'description',
         'unit',
+        'day_type',                 // ← eklendi
         'default_balance',
         'color',
         'icon',
+        'used_in_annual_leave',     // ← bu da eksikti
+        'module',                   // ← bu da eksikti
         'is_active',
     ];
-
     protected $casts = [
         'is_active'        => 'boolean',
         'default_balance'  => 'float',

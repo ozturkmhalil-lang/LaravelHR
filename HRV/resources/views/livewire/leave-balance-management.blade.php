@@ -1,5 +1,5 @@
 <div>
-    {{-- ══════════ FLASH MESAJ ══════════ --}}
+    {{-- ══════════ FLASH ══════════ --}}
     @if (session('message'))
         <div class="alert alert-success alert-dismissible fade show" role="alert">
             {{ session('message') }}
@@ -206,8 +206,7 @@
     @if ($modalOpen)
         <div class="modal fade show d-block" tabindex="-1" style="background:rgba(0,0,0,.5);">
             <div class="modal-dialog modal-lg modal-dialog-centered">
-                <div class="modal-content position-relative">
-                    {{-- Sağ üst kapatma ikonu --}}
+                <div class="modal-content">
                     <div class="modal-header">
                         <h5 class="modal-title">
                             {{ $editMode ? 'İzin Bakiyesi Düzenle' : 'Yeni İzin Bakiyesi' }}
@@ -216,45 +215,44 @@
                             <i class="ti ti-x"></i>
                         </button>
                     </div>
+
                     <form wire:submit="{{ $editMode ? 'update' : 'store' }}">
-                        <div class="modal-body" style="max-height:70vh; overflow-y:auto;">
+                        <div class="modal-body">
                             <div class="row">
 
                                 {{-- ÇALIŞAN --}}
                                 <div class="col-md-6 mb-3">
-                                    <label class="form-label">Çalışan @if(!$editMode)<span class="text-danger">*</span>@endif</label>
+                                    <label class="form-label">Çalışan <span class="text-danger">*</span></label>
 
                                     @if($editMode)
-                                        {{-- Düzenleme: değiştirilemez, sadece ad + sicil --}}
+                                        {{-- Düzenleme: kilitli --}}
                                         <input type="text" class="form-control bg-light" readonly
                                                value="{{ $this->selectedEmployee
-                                                    ? $this->selectedEmployee->first_name . ' ' . $this->selectedEmployee->sur_name . ' (' . $this->selectedEmployee->employee_id . ')'
-                                                    : '—' }}">
-                                        @error('employee_id')
-                                            <div class="invalid-feedback d-block">{{ $message }}</div>
-                                        @enderror
+                                                   ? $this->selectedEmployee->first_name . ' ' . $this->selectedEmployee->sur_name . ' (' . $this->selectedEmployee->employee_id . ')'
+                                                   : '—' }}">
                                     @else
-                                        {{-- Yeni kayıt: aranabilir seçici --}}
-                                        @if($this->selectedEmployee)
-                                            <div class="mb-2">
-                                                <span class="badge bg-primary-transparent text-primary">
-                                                    Seçili: {{ $this->selectedEmployee->first_name }} {{ $this->selectedEmployee->sur_name }}
-                                                    ({{ $this->selectedEmployee->employee_id }})
-                                                    <a href="javascript:void(0);" wire:click="clearEmployee" class="ms-1 text-danger">✕</a>
-                                                </span>
-                                            </div>
-                                        @endif
-
+                                        {{-- Yeni kayıt --}}
                                         <div class="position-relative">
                                             <input type="text"
-                                                   class="form-control @error('employee_id') is-invalid @enderror"
-                                                   placeholder="Ad Soyad veya çalışan no yazın (en az 2 karakter)..."
-                                                   wire:model.live.debounce.400ms="employeeSearch"
-                                                   autocomplete="off">
+                                                class="form-control @error('employee_id') is-invalid @enderror {{ $employeeSelected ? 'bg-light pe-5' : '' }}"
+                                                placeholder="Ad Soyad veya çalışan no yazın (en az 2 karakter)..."
+                                                wire:model.live.debounce.400ms="employeeSearch"
+                                                @if($employeeSelected) readonly @endif
+                                                autocomplete="off">
 
-                                            @if(mb_strlen(trim($employeeSearch)) >= 2)
+                                            @if($employeeSelected)
+                                                <a href="javascript:void(0);"
+                                                wire:click="clearEmployee"
+                                                class="position-absolute text-danger"
+                                                style="top:50%; right:.75rem; transform:translateY(-50%);"
+                                                title="Temizle">
+                                                    <i class="ti ti-x"></i>
+                                                </a>
+                                            @endif
+
+                                            @if(!$employeeSelected && mb_strlen(trim($employeeSearch)) >= 2)
                                                 <div class="list-group position-absolute w-100 shadow-sm"
-                                                     style="z-index:1000; max-height:320px; overflow-y:auto;">
+                                                    style="z-index:1000; max-height:320px; overflow-y:auto;">
                                                     @forelse($this->employeeResults as $emp)
                                                         <button type="button"
                                                                 class="list-group-item list-group-item-action d-flex align-items-center"
@@ -280,10 +278,11 @@
                                             @endif
                                         </div>
 
-                                        @error('employee_id')
-                                            <div class="invalid-feedback d-block">{{ $message }}</div>
-                                        @enderror
                                     @endif
+
+                                    @error('employee_id')
+                                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                                    @enderror
                                 </div>
 
                                 {{-- İZİN TÜRÜ --}}
@@ -297,12 +296,12 @@
                                         @endforeach
                                     </select>
                                     @error('leave_type_id')
-                                        <div class="invalid-feedback">{{ $message }}</div>
+                                        <div class="invalid-feedback d-block">{{ $message }}</div>
                                     @enderror
                                 </div>
 
                                 {{-- YIL --}}
-                                <div class="col-md-4 mb-3">
+                                <div class="col-md-6 mb-3">
                                     <label class="form-label">Yıl <span class="text-danger">*</span></label>
                                     <select class="form-select @error('year') is-invalid @enderror" wire:model="year">
                                         <option value="">Seçiniz</option>
@@ -311,59 +310,54 @@
                                         @endforeach
                                     </select>
                                     @error('year')
-                                        <div class="invalid-feedback">{{ $message }}</div>
+                                        <div class="invalid-feedback d-block">{{ $message }}</div>
                                     @enderror
                                 </div>
 
                                 {{-- TOPLAM --}}
-                                <div class="col-md-4 mb-3">
+                                <div class="col-md-6 mb-3">
                                     <label class="form-label">Toplam Bakiye <span class="text-danger">*</span></label>
                                     <input type="number" step="0.5" min="0"
                                            class="form-control @error('total_balance') is-invalid @enderror"
-                                           wire:model.live="total_balance">
+                                           wire:model="total_balance">
                                     @error('total_balance')
-                                        <div class="invalid-feedback">{{ $message }}</div>
+                                        <div class="invalid-feedback d-block">{{ $message }}</div>
                                     @enderror
                                 </div>
 
-                                {{-- KULLANILAN --}}
-                                <div class="col-md-4 mb-3">
+                                {{-- KULLANILAN (bilgi) --}}
+                                <div class="col-md-6 mb-3">
                                     <label class="form-label">Kullanılan</label>
-                                    <input type="number" step="0.5" min="0"
-                                           class="form-control @error('used_balance') is-invalid @enderror"
-                                           wire:model.live="used_balance">
-                                    @error('used_balance')
-                                        <div class="invalid-feedback">{{ $message }}</div>
-                                    @enderror
+                                    <input type="text" class="form-control bg-light" readonly
+                                           value="{{ number_format((float) $used_balance, 1) }}">
+                                    <small class="text-muted">İzin kayıtlarından otomatik hesaplanır, elle değiştirilemez.</small>
                                 </div>
 
-                                {{-- KALAN (hesaplanan, salt okunur) --}}
-                                <div class="col-md-4 mb-3">
+                                {{-- KALAN (bilgi) --}}
+                                <div class="col-md-6 mb-3">
                                     <label class="form-label">Kalan</label>
                                     <input type="text" class="form-control bg-light" readonly
                                            value="{{ number_format((float) $total_balance - (float) $used_balance, 1) }}">
                                 </div>
 
-                                {{-- AVANS İZNİ --}}
-                                <div class="col-md-8 mb-3">
-                                    <label class="form-label d-block">Avans İzni</label>
+                                {{-- AVANS --}}
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label d-block">Avans İzin</label>
                                     <div class="form-check form-switch">
-                                        <input class="form-check-input" type="checkbox" id="allowAdvance"
-                                               wire:model.live="allow_advance">
-                                        <label class="form-check-label" for="allowAdvance">
-                                            Bu kişi avans izin kullanabilir
-                                        </label>
+                                        <input class="form-check-input" type="checkbox" wire:model.live="allow_advance">
+                                        <label class="form-check-label">Bu kişi avans izin kullanabilir</label>
                                     </div>
                                 </div>
 
+                                {{-- MAKS AVANS --}}
                                 @if($allow_advance)
-                                    <div class="col-md-4 mb-3">
-                                        <label class="form-label">Maks. Avans Gün</label>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Maksimum Avans Gün</label>
                                         <input type="number" min="0" max="365"
                                                class="form-control @error('max_advance_days') is-invalid @enderror"
                                                wire:model="max_advance_days">
                                         @error('max_advance_days')
-                                            <div class="invalid-feedback">{{ $message }}</div>
+                                            <div class="invalid-feedback d-block">{{ $message }}</div>
                                         @enderror
                                     </div>
                                 @endif
@@ -373,13 +367,8 @@
 
                         <div class="modal-footer">
                             <button type="button" class="btn btn-light" wire:click="closeModal">İptal</button>
-                            <button type="submit" class="btn btn-primary" wire:loading.attr="disabled">
-                                <span wire:loading.remove wire:target="store,update">
-                                    {{ $editMode ? 'Güncelle' : 'Kaydet' }}
-                                </span>
-                                <span wire:loading wire:target="store,update">
-                                    <i class="ti ti-loader-2"></i> Kaydediliyor...
-                                </span>
+                            <button type="submit" class="btn btn-primary">
+                                {{ $editMode ? 'Güncelle' : 'Kaydet' }}
                             </button>
                         </div>
                     </form>
@@ -392,182 +381,161 @@
     @if ($bulkModalOpen)
         @php $bulk = $this->getBulkEmployeesPaginated(); @endphp
         <div class="modal fade show d-block" tabindex="-1" style="background:rgba(0,0,0,.5);">
-            <div class="modal-dialog modal-xl modal-dialog-centered">
-                <div class="modal-content position-relative">
+            <div class="modal-dialog modal-lg modal-dialog-centered">
+                <div class="modal-content">
                     <div class="modal-header">
                         <h5 class="modal-title">Toplu İzin Bakiyesi Ata</h5>
-                    </div>
-
-                    {{-- Sağ üst kapatma ikonu --}}
-                    <button type="button"
-                            class="btn btn-icon btn-sm btn-soft-danger position-absolute"
-                            style="top:1rem; right:1rem;"
-                            wire:click="closeBulkModal"
-                            title="Kapat">
-                        <i class="ti ti-x"></i>
-                    </button>
-
-                    <div class="modal-body" style="max-height:75vh; overflow-y:auto;">
-
-                        {{-- ÜST: izin türü / yıl / bakiye --}}
-                        <div class="row mb-3">
-                            <div class="col-md-4 mb-2">
-                                <label class="form-label">İzin Türü <span class="text-danger">*</span></label>
-                                <select class="form-select @error('bulkLeaveTypeId') is-invalid @enderror"
-                                        wire:model="bulkLeaveTypeId">
-                                    <option value="">Seçiniz</option>
-                                    @foreach($leaveTypes as $type)
-                                        <option value="{{ $type->leave_type_id }}">{{ $type->name }}</option>
-                                    @endforeach
-                                </select>
-                                @error('bulkLeaveTypeId')
-                                    <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            </div>
-                            <div class="col-md-4 mb-2">
-                                <label class="form-label">Yıl <span class="text-danger">*</span></label>
-                                <select class="form-select @error('bulkYear') is-invalid @enderror" wire:model="bulkYear">
-                                    <option value="">Seçiniz</option>
-                                    @foreach($years as $y)
-                                        <option value="{{ $y }}">{{ $y }}</option>
-                                    @endforeach
-                                </select>
-                                @error('bulkYear')
-                                    <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            </div>
-                            <div class="col-md-4 mb-2">
-                                <label class="form-label">Toplam Bakiye <span class="text-danger">*</span></label>
-                                <input type="number" step="0.5" min="0"
-                                       class="form-control @error('bulkTotalBalance') is-invalid @enderror"
-                                       wire:model="bulkTotalBalance">
-                                @error('bulkTotalBalance')
-                                    <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            </div>
-                        </div>
-
-                        {{-- ÇALIŞAN FİLTRELERİ --}}
-                        <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
-                            <div class="flex-grow-1" style="min-width:220px;">
-                                <input type="text" class="form-control"
-                                       placeholder="Çalışan ara (ad, soyad, sicil, TC)..."
-                                       wire:model.live.debounce.300ms="bulkSearch">
-                            </div>
-                            <select class="form-select" style="width:auto;" wire:model.live="bulkFilterDepartment">
-                                <option value="">Tüm Departmanlar</option>
-                                @foreach($departments as $dept)
-                                    <option value="{{ $dept }}">{{ $dept }}</option>
-                                @endforeach
-                            </select>
-                            <select class="form-select" style="width:auto;" wire:model.live="bulkPerPage">
-                                <option value="15">15 / sayfa</option>
-                                <option value="25">25 / sayfa</option>
-                                <option value="50">50 / sayfa</option>
-                            </select>
-                        </div>
-
-                        {{-- SEÇİM ÖZETİ --}}
-                        <div class="d-flex align-items-center justify-content-between mb-2">
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" id="bulkSelectAll"
-                                       wire:model.live="bulkSelectAll">
-                                <label class="form-check-label" for="bulkSelectAll">
-                                    Filtreye uyan tümünü seç
-                                </label>
-                            </div>
-                            <span class="badge bg-primary-transparent">
-                                Seçili: {{ count($bulkEmployeeIds) }}
-                            </span>
-                        </div>
-
-                        {{-- ÇALIŞAN LİSTESİ --}}
-                        <div class="table-responsive border rounded">
-                            <table class="table table-sm table-hover align-middle mb-0">
-                                <thead class="thead-light">
-                                    <tr>
-                                        <th style="width:40px;"></th>
-                                        <th>Çalışan</th>
-                                        <th>Sicil</th>
-                                        <th>Departman</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @forelse($bulk['employees'] as $emp)
-                                        <tr wire:key="bulk-emp-{{ $emp->id }}">
-                                            <td>
-                                                <input class="form-check-input" type="checkbox"
-                                                       wire:click="toggleBulkEmployee({{ $emp->id }})"
-                                                       {{ in_array($emp->id, $bulkEmployeeIds, true) ? 'checked' : '' }}>
-                                            </td>
-                                            <td>{{ $emp->first_name }} {{ $emp->sur_name }}</td>
-                                            <td><small class="text-muted">{{ $emp->employee_id }}</small></td>
-                                            <td><small class="text-muted">{{ $emp->main_department_id ?? '—' }}</small></td>
-                                        </tr>
-                                    @empty
-                                        <tr>
-                                            <td colspan="4" class="text-center text-muted py-3">Çalışan bulunamadı.</td>
-                                        </tr>
-                                    @endforelse
-                                </tbody>
-                            </table>
-                        </div>
-
-                        {{-- SAYFALAMA --}}
-                        <div class="d-flex align-items-center justify-content-between mt-2">
-                            <small class="text-muted">
-                                Toplam {{ $bulk['total'] }} çalışan · Sayfa {{ $bulk['page'] }} / {{ $bulk['lastPage'] }}
-                            </small>
-                            <div class="btn-group btn-group-sm">
-                                <button type="button" class="btn btn-outline-secondary"
-                                        wire:click="bulkPrevPage" @disabled($bulk['page'] <= 1)>
-                                    <i class="ti ti-chevron-left"></i>
-                                </button>
-                                <button type="button" class="btn btn-outline-secondary"
-                                        wire:click="bulkNextPage" @disabled($bulk['page'] >= $bulk['lastPage'])>
-                                    <i class="ti ti-chevron-right"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                    </div>
-
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-light" wire:click="closeBulkModal">İptal</button>
-                        <button type="button" class="btn btn-primary" wire:click="bulkAssign"
-                                wire:loading.attr="disabled" wire:target="bulkAssign">
-                            <span wire:loading.remove wire:target="bulkAssign">
-                                <i class="ti ti-check"></i> {{ count($bulkEmployeeIds) }} Çalışana Ata
-                            </span>
-                            <span wire:loading wire:target="bulkAssign">
-                                <i class="ti ti-loader-2"></i> Atanıyor...
-                            </span>
+                        <button type="button" class="btn-close custom-btn-close" wire:click="closeBulkModal" aria-label="Close">
+                            <i class="ti ti-x"></i>
                         </button>
                     </div>
+
+                    <form wire:submit="bulkAssign">
+                        <div class="modal-body">
+                            <div class="row mb-3">
+                                <div class="col-md-4 mb-2">
+                                    <label class="form-label">İzin Türü <span class="text-danger">*</span></label>
+                                    <select class="form-select @error('bulkLeaveTypeId') is-invalid @enderror"
+                                            wire:model="bulkLeaveTypeId">
+                                        <option value="">Seçiniz</option>
+                                        @foreach($leaveTypes as $type)
+                                            <option value="{{ $type->leave_type_id }}">{{ $type->name }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('bulkLeaveTypeId')
+                                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                                <div class="col-md-4 mb-2">
+                                    <label class="form-label">Yıl <span class="text-danger">*</span></label>
+                                    <select class="form-select @error('bulkYear') is-invalid @enderror" wire:model="bulkYear">
+                                        <option value="">Seçiniz</option>
+                                        @foreach($years as $y)
+                                            <option value="{{ $y }}">{{ $y }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('bulkYear')
+                                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                                <div class="col-md-4 mb-2">
+                                    <label class="form-label">Toplam Bakiye <span class="text-danger">*</span></label>
+                                    <input type="number" step="0.5" min="0"
+                                           class="form-control @error('bulkTotalBalance') is-invalid @enderror"
+                                           wire:model="bulkTotalBalance">
+                                    @error('bulkTotalBalance')
+                                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+
+                            <hr>
+
+                            <div class="d-flex gap-2 mb-2 flex-wrap">
+                                <div class="flex-grow-1" style="min-width:180px;">
+                                    <input type="text" class="form-control"
+                                           placeholder="Çalışan ara..."
+                                           wire:model.live.debounce.300ms="bulkSearch">
+                                </div>
+                                <select class="form-select" style="width:auto;" wire:model.live="bulkFilterDepartment">
+                                    <option value="">Tüm Departmanlar</option>
+                                    @foreach($departments as $dept)
+                                        <option value="{{ $dept }}">{{ $dept }}</option>
+                                    @endforeach
+                                </select>
+                                <select class="form-select" style="width:auto;" wire:model.live="bulkPerPage">
+                                    <option value="15">15</option>
+                                    <option value="25">25</option>
+                                    <option value="50">50</option>
+                                </select>
+                            </div>
+
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="bulkSelectAll"
+                                           wire:model.live="bulkSelectAll">
+                                    <label class="form-check-label" for="bulkSelectAll">
+                                        Tümünü seç ({{ $bulk['total'] }} kişi)
+                                    </label>
+                                </div>
+                                <span class="badge bg-primary-transparent">
+                                    Seçili: {{ count($bulkEmployeeIds) }}
+                                </span>
+                            </div>
+
+                            @error('bulkEmployeeIds')
+                                <div class="text-danger small mb-2">{{ $message }}</div>
+                            @enderror
+
+                            <div class="border rounded" style="max-height:320px; overflow-y:auto;">
+                                @forelse($bulk['employees'] as $emp)
+                                    <label class="d-flex align-items-center px-3 py-2 border-bottom mb-0"
+                                           wire:key="bulk-emp-{{ $emp->id }}">
+                                        <input class="form-check-input me-2" type="checkbox"
+                                               wire:click="toggleBulkEmployee({{ $emp->id }})"
+                                               {{ in_array($emp->id, array_map('intval', $bulkEmployeeIds)) ? 'checked' : '' }}>
+                                        <span class="flex-grow-1">
+                                            {{ $emp->first_name }} {{ $emp->sur_name }}
+                                            <small class="text-muted d-block">
+                                                {{ $emp->employee_id }}
+                                                @if($emp->main_department_id)
+                                                    · {{ $emp->main_department_id }}
+                                                @endif
+                                            </small>
+                                        </span>
+                                    </label>
+                                @empty
+                                    <div class="px-3 py-3 text-muted">Çalışan bulunamadı.</div>
+                                @endforelse
+                            </div>
+
+                            <div class="d-flex align-items-center justify-content-between mt-2">
+                                <small class="text-muted">
+                                    Sayfa {{ $bulk['page'] }} / {{ $bulk['lastPage'] }}
+                                </small>
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-sm btn-light"
+                                            wire:click="bulkPrevPage" @disabled($bulk['page'] <= 1)>
+                                        <i class="ti ti-chevron-left"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-light"
+                                            wire:click="bulkNextPage" @disabled($bulk['page'] >= $bulk['lastPage'])>
+                                        <i class="ti ti-chevron-right"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-light" wire:click="closeBulkModal">İptal</button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="ti ti-check"></i> Ata
+                            </button>
+                        </div>
+                    </form>
                 </div>
             </div>
         </div>
     @endif
 
-    {{-- ══════════ SİLME ONAY MODALI ══════════ --}}
+    {{-- ══════════ SİLME MODALI ══════════ --}}
     @if ($deleteModalOpen)
         <div class="modal fade show d-block" tabindex="-1" style="background:rgba(0,0,0,.5);">
             <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content position-relative">
+                <div class="modal-content">
                     <div class="modal-header">
                         <h5 class="modal-title">İzin Bakiyesini Sil</h5>
+                        <button type="button" class="btn-close custom-btn-close" wire:click="cancelDelete" aria-label="Close">
+                            <i class="ti ti-x"></i>
+                        </button>
                     </div>
                     <div class="modal-body">
-                        <p class="mb-0">Bu izin bakiyesi kaydını silmek istediğinize emin misiniz? Bu işlem geri alınamaz.</p>
+                        <p class="mb-0">Bu izin bakiyesini silmek istediğinize emin misiniz? Bu işlem geri alınamaz.</p>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-light" wire:click="cancelDelete">İptal</button>
-                        <button type="button" class="btn btn-danger" wire:click="delete"
-                                wire:loading.attr="disabled" wire:target="delete">
-                            <span wire:loading.remove wire:target="delete">Sil</span>
-                            <span wire:loading wire:target="delete">
-                                <i class="ti ti-loader-2"></i> Siliniyor...
-                            </span>
+                        <button type="button" class="btn btn-danger" wire:click="delete">
+                            <i class="ti ti-trash"></i> Sil
                         </button>
                     </div>
                 </div>
