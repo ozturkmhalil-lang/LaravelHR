@@ -108,7 +108,7 @@
 						<h5 class="mb-2">Intellectual Property</h5>
 						<p class="mb-2">
 							All content, software, and intellectual property associated with the platform are owned
-							by SmartHR. You may not reproduce, distribute, or create derivative works from any
+							by Hr Vision. You may not reproduce, distribute, or create derivative works from any
 							materials on the platform without prior written consent.
 						</p>
 					</div>
@@ -133,7 +133,7 @@
 					<div class="mb-3">
 						<h5 class="mb-2">Limitation of Liability</h5>
 						<p>
-							In no event shall SmartHR be liable for any direct, indirect, incidental, special, or
+							In no event shall Hr Vision be liable for any direct, indirect, incidental, special, or
 							consequential damages resulting from the use or inability to use the platform, even if
 							we have been advised of the possibility of such damages.
 						</p>

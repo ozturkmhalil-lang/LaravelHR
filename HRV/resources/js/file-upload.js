@@ -1,11 +1,11 @@
 /*
 Author       : Dreamstechnologies
-Template Name: Smarthr - Bootstrap Admin Template
+Template Name: Hr Vision - Bootstrap Admin Template
 */
 
 (function () {
     "use strict";
-	
+
 	if (document.querySelector('.custom-file-container')) {
 		//First upload
 		var firstUpload = new FileUploadWithPreview('myFirstImage')

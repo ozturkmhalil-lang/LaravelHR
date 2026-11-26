@@ -39,7 +39,7 @@
 				<div class="card-body">
 					<form action="{{url('search-result')}}">
 						<div class="d-flex align-items-center">
-							<input type="text" class="form-control flex-fill me-3" value="SmartHR">
+							<input type="text" class="form-control flex-fill me-3" value="Hr Vision">
 							<button type="submit" class="btn btn-primary">Search</button>
 						</div>
 					</form>
@@ -47,14 +47,14 @@
 			</div>
 			<div class="card">
 				<div class="card-body">
-					<h5 class="mb-3">Search result for "SmartHR"</h5>
+					<h5 class="mb-3">Search result for "Hr Vision"</h5>
 					<div class="row">
 						<div class="col-md-6">
 							<div class="card shadow-none">
 								<div class="card-body">
 									<a href="#"
-										class="text-info text-truncate mb-2">https://themeforest.net/search/smarthr</a>
-									<p class="text-truncate line-clamb-2 mb-2">SmartHR - Html, Vue 3, Angular 17+ &
+										class="text-info text-truncate mb-2">https://themeforest.net/search/Hr Vision</a>
+									<p class="text-truncate line-clamb-2 mb-2">Hr Vision - Html, Vue 3, Angular 17+ &
 										Node HR Project Management & CRM Admin Dashboard Template</p>
 									<div class="d-flex align-items-center flex-wrap row-gap-2">
 										<span class="text-gray-9 me-3 pe-3 border-end">1.7K Sales</span>
@@ -75,8 +75,8 @@
 							<div class="card shadow-none">
 								<div class="card-body">
 									<a href="#"
-										class="text-info text-truncate mb-2">https://themeforest.net/item/smarthr-react-admin-template/28253842</a>
-									<p class="text-truncate line-clamb-2 mb-2">SmartHR - React 18+ & Html HRMS,
+										class="text-info text-truncate mb-2">https://themeforest.net/item/Hr Vision-react-admin-template/28253842</a>
+									<p class="text-truncate line-clamb-2 mb-2">Hr Vision - React 18+ & Html HRMS,
 										Payroll, CRM and HR Project Management Admin Dashboard Template</p>
 									<div class="d-flex align-items-center flex-wrap row-gap-2">
 										<span class="text-gray-9 me-3 pe-3 border-end">513 Sales</span>
@@ -97,8 +97,8 @@
 							<div class="card shadow-none">
 								<div class="card-body">
 									<a href="#"
-										class="text-info text-truncate mb-2">https://themeforest.net/item/smarthr-laravel-admin-template/27532539</a>
-									<p class="text-truncate line-clamb-2 mb-2">SmartHR - Laravel 10 + Html HRMS,
+										class="text-info text-truncate mb-2">https://themeforest.net/item/Hr Vision-laravel-admin-template/27532539</a>
+									<p class="text-truncate line-clamb-2 mb-2">Hr Vision - Laravel 10 + Html HRMS,
 										Payroll, CRM and HR Project Management Admin Dashboard Template</p>
 									<div class="d-flex align-items-center flex-wrap row-gap-2">
 										<span class="text-gray-9 me-3 pe-3 border-end">339 Sales</span>
@@ -120,7 +120,7 @@
 								<div class="card-body">
 									<a href="#"
 										class="text-info text-truncate mb-2">https://themeforest.net/item/dhr-html-mobile-template/22227174</a>
-									<p class="text-truncate line-clamb-2 mb-2">SmartHR - HRMS, Payroll, and HR
+									<p class="text-truncate line-clamb-2 mb-2">Hr Vision - HRMS, Payroll, and HR
 										Project Management Mobile Template (Framework7 + Bootstrap + PWA)</p>
 									<div class="d-flex align-items-center">
 										<span class="text-gray-9 me-3 pe-3 border-end">293 Sales</span>

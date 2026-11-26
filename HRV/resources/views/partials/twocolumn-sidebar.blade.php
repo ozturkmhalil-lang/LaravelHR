@@ -94,7 +94,7 @@
 				</a>
 			</div>
 			<div class="sidebar-scroll">
-				<h6 class="mb-3">Welcome to SmartHR</h6>
+				<h6 class="mb-3">Welcome to Hr Vision</h6>
 				<div class="text-center rounded bg-light p-3 mb-4">
 					<div class="avatar avatar-lg online mb-3">
 						<img src="{{URL::asset('build/img/profiles/avatar-02.jpg')}}" alt="Img"
@@ -1269,9 +1269,9 @@
 					<div class="tab-pane fade" id="extras">
 						<ul>
 							<li class="menu-title"><span>EXTRAS</span></li>
-							<li><a href="https://smarthr.dreamstechnologies.com/laravel/documentation/index.html"
+							<li><a href="https://Hr Vision.dreamstechnologies.com/laravel/documentation/index.html"
 									target="_blank">Documentation</a></li>
-							<li><a href="https://smarthr.dreamstechnologies.com/laravel/documentation/changelog.html"
+							<li><a href="https://Hr Vision.dreamstechnologies.com/laravel/documentation/changelog.html"
 									target="_blank">Change Log</a></li>
 							<li class="submenu">
 								<a href="javascript:void(0);"><span>Multi Level</span><span

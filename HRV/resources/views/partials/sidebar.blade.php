@@ -197,7 +197,49 @@
 								<span class="menu-arrow"></span>
 							</a>
 							<ul>
-								<li><a href="{{url('dashboard')}}"
+								<li class="submenu submenu-two">
+									<a href="javascript:void(0);"
+										class="{{ Request::is('leave-types')}}">Tanımlar<span
+											class="menu-arrow inside-submenu"></span></a>
+                                        <ul>
+                                            <li><a href="{{ url('job-titles') }}"
+                                                    class="{{ Request::is('job-titles') ? 'active' : '' }}">Görev Tanımları</a>
+                                            </li>
+                                            <li><a href="{{ url('departments') }}"
+                                                    class="{{ Request::is('departments') ? 'active' : '' }}">Departmanlar</a>
+                                            </li>
+                                            <li><a href="{{ url('sub-departments') }}"
+                                                    class="{{ Request::is('sub-departments') ? 'active' : '' }}">Alt Departmanlar</a>
+                                            </li>
+                                            <li><a href="{{ url('holidays') }}"
+                                                    class="{{ Request::is('holidays') ? 'active' : '' }}">Tatil Günleri</a>
+                                            </li>
+                                            <li><a href="{{ url('shifts') }}"
+                                                    class="{{ Request::is('shifts') ? 'active' : '' }}">Vardiyalar</a>
+                                            </li>
+                                        </ul>
+                                </li>
+                                <li class="submenu submenu-two">
+									<a href="javascript:void(0);"
+										class="{{ Request::is('leave-types', 'holidays', 'leave-balances', 'leave-settings-advance') ? 'active subdrop' : '' }}">İzin<span class="menu-arrow inside-submenu"></span></a>
+									<ul>
+										<li><a href="{{ url('leave-types') }}"
+												class="{{ Request::is('leave-types') ? 'active' : '' }}">İzin Tipleri</a>
+										</li>
+										<li><a href="{{ url('leave-balances') }}"
+												class="{{ Request::is('leave-balances') ? 'active' : '' }}">İzin Bakiyeleri</a>
+										</li>
+                                        <li><a href="{{ url('leave-plan-periods') }}"
+                                                class="{{ Request::is('leave-plan-periods') ? 'active' : '' }}">İzin Planı Dönemleri</a>
+                                        </li>
+									</ul>
+								</li>
+                            	<li class="submenu submenu-two">
+                                    <li><a href="{{ url('checklist-items') }}"
+                                            class="{{ Request::is('checklist-items') ? 'active' : '' }}">Kontrol Listeleri</a>
+                                    </li>
+								</li>
+                                <li><a href="{{url('dashboard')}}"
 										class="{{ Request::is('dashboard') ? 'active' : '' }}">Dashboard</a></li>
 								<li><a href="{{url('companies')}}"
 										class="{{ Request::is('companies') ? 'active' : '' }}">Companies</a></li>
@@ -238,6 +280,110 @@
 									</ul>
 							</ul>
 						</li>
+                        <li class="submenu">
+							<a href="javascript:void(0);"
+								class="{{ Request::is('leaves', 'leaves-employee', 'leave-settings', 'attendance-admin', 'attendance-employee', 'timesheets', 'schedule-timing', 'overtime', 'holiday-calendar', 'shift-swap-requests', 'work-from-home') ? 'active subdrop' : '' }}">
+								<i class="ti ti-file-time"></i><span>Attendance</span>
+								<span class="menu-arrow"></span>
+							</a>
+							<ul>
+								<li class="submenu submenu-two">
+									<a href="javascript:void(0);"
+										class="{{ Request::is('leaves', 'leaves-employee', 'leave-settings') ? 'active subdrop' : '' }}">Leaves<span
+											class="menu-arrow inside-submenu"></span></a>
+									<ul>
+										<li><a href="{{url('leaves')}}"
+												class="{{ Request::is('leaves') ? 'active' : '' }}">Leaves (Admin)</a>
+										</li>
+										<li><a href="{{url('leaves-employee')}}"
+												class="{{ Request::is('leaves-employee') ? 'active' : '' }}">Leaves
+												(Employee)</a></li>
+                                        <li><a href="{{ url('hr-leaves') }}"
+                                                class="{{ Request::is('hr-leaves') ? 'active' : '' }}">Leaves (HR)</a>
+                                        </li>
+										<li><a href="{{ url('annual-leave-plan') }}"
+												class="{{ Request::is('annual-leave-plan') ? 'active' : '' }}">Yıllık İzin Planı (HR)</a>
+										</li>
+                                        <li><a href="{{ url('my-leave-plan') }}"
+                                                class="{{ Request::is('my-leave-plan') ? 'active' : '' }}">İzin Planım</a>
+                                        </li>
+										<li><a href="{{url('leave-settings')}}"
+												class="{{ Request::is('leave-settings') ? 'active' : '' }}">Leave
+												Settings</a></li>
+									</ul>
+								</li>
+								<li><a href="{{url('attendance-admin')}}"
+										class="{{ Request::is('attendance-admin') ? 'active' : '' }}">Attendance
+										(Admin)</a></li>
+								<li><a href="{{url('attendance-employee')}}"
+										class="{{ Request::is('attendance-employee') ? 'active' : '' }}">Attendance
+										(Employee)</a></li>
+								<li><a href="{{url('timesheets')}}"
+										class="{{ Request::is('timesheets') ? 'active' : '' }}">Timesheets</a></li>
+								<li><a href="{{url('schedule-timing')}}"
+										class="{{ Request::is('schedule-timing') ? 'active' : '' }}">Shift &
+										Schedule</a></li>
+								<li><a href="{{url('shift-swap-requests')}}"
+										class="{{ Request::is('shift-swap-requests') ? 'active' : '' }}">Shift Swap
+										Requests <span
+											class="badge badge-danger fs-10 fw-medium text-white p-1">New</span></a>
+								</li>
+								<li><a href="{{url('overtime')}}"
+										class="{{ Request::is('overtime') ? 'active' : '' }}">Overtime</a></li>
+								<li><a href="{{url('holiday-calendar')}}"
+										class="{{ Request::is('holiday-calendar') ? 'active' : '' }}">Holiday Calendar
+										<span class="badge badge-danger fs-10 fw-medium text-white p-1">New</span></a>
+								</li>
+								<li><a href="{{url('work-from-home')}}"
+										class="{{ Request::is('work-from-home') ? 'active' : '' }}">WFH Management <span
+											class="badge badge-danger fs-10 fw-medium text-white p-1">New</span></a>
+								</li>
+							</ul>
+						</li>
+						<li class="submenu">
+							<a href="javascript:void(0);"
+								class="{{ Request::is('expenses-report', 'invoice-report', 'payment-report', 'project-report', 'task-report', 'user-report', 'employee-report', 'payslip-report', 'attendance-report', 'leave-report', 'daily-report') ? 'active subdrop' : '' }}">
+								<i class="ti ti-user-star"></i><span>Reports</span>
+								<span class="menu-arrow"></span>
+							</a>
+							<ul>
+                                <li><a href="{{ url('reports/leave-gantt') }}"
+										class="{{ Request::is('reports/leave-gantt') ? 'active' : '' }}">İzin Gantt Şeması</a>
+								</li>
+                                <li><a href="{{ url('reports/annual-leave-ledger') }}"
+                                        class="{{ Request::is('reports/annual-leave-ledger') ? 'active' : '' }}">Ücretli İzin Defteri</a>
+                                </li>
+								<li><a href="{{url('expenses-report')}}"
+										class="{{ Request::is('expenses-report') ? 'active' : '' }}">Expense Report</a>
+								</li>
+								<li><a href="{{url('invoice-report')}}"
+										class="{{ Request::is('invoice-report') ? 'active' : '' }}">Invoice Report</a>
+								</li>
+								<li><a href="{{url('payment-report')}}"
+										class="{{ Request::is('payment-report') ? 'active' : '' }}">Payment Report</a>
+								</li>
+								<li><a href="{{url('project-report')}}"
+										class="{{ Request::is('project-report') ? 'active' : '' }}">Project Report</a>
+								</li>
+								<li><a href="{{url('task-report')}}"
+										class="{{ Request::is('task-report') ? 'active' : '' }}">Task Report</a></li>
+								<li><a href="{{url('user-report')}}"
+										class="{{ Request::is('user-report') ? 'active' : '' }}">User Report</a></li>
+								<li><a href="{{url('employee-report')}}"
+										class="{{ Request::is('employee-report') ? 'active' : '' }}">Employee Report</a>
+								</li>
+								<li><a href="{{url('payslip-report')}}"
+										class="{{ Request::is('payslip-report') ? 'active' : '' }}">Payslip Report</a>
+								</li>
+								<li><a href="{{url('attendance-report')}}"
+										class="{{ Request::is('attendance-report') ? 'active' : '' }}">Attendance
+										Report</a></li>
+								<li><a href="{{url('leave-report')}}"
+										class="{{ Request::is('leave-report') ? 'active' : '' }}">Leave Report</a></li>
+								<li><a href="{{url('daily-report')}}"
+										class="{{ Request::is('daily-report') ? 'active' : '' }}">Daily Report</a></li>
+							</ul>
+						</li>
 						<li class="submenu">
 							<a href="#"
 								class="{{ Request::is('ai-attendance-insights', 'ai-payroll-forecast', 'ai-hiring-forecast', 'ai-team-performance-insights', 'ai-configuration') ? 'active subdrop' : '' }}">
@@ -262,6 +408,141 @@
 										class="{{ Request::is('ai-configuration') ? 'active' : '' }}">AI Settings</a>
 								</li>
 							</ul>
+						</li>
+					</ul>
+				</li>
+				<li class="menu-title"><span>HRM</span></li>
+				<li>
+					<ul>
+						<li class="submenu">
+							<a href="javascript:void(0);"
+								class="{{ Request::is('employees', 'employees-grid', 'employee-details', 'designations', 'policy') ? 'active subdrop' : '' }}">
+								<i class="ti ti-users"></i><span>Employees</span>
+								<span class="menu-arrow"></span>
+							</a>
+							<ul>
+								<li><a href="{{url('employees')}}"
+										class="{{ Request::is('employees') ? 'active' : '' }}">Employee Lists</a></li>
+								<li><a href="{{ url('employee-checklist') }}"
+										class="{{ Request::is('employee-checklist') ? 'active' : '' }}">Kontrol Listeleri (Tekli)</a></li>
+                                <li><a href="{{ url('multi-checklist') }}"
+                                        class="{{ Request::is('multi-checklist') ? 'active' : '' }}">Kontrol Listeleri (Çoklu)</a>
+                                </li>
+								<li><a href="{{url('employees-grid')}}"
+										class="{{ Request::is('employees-grid') ? 'active' : '' }}">Employee Grid</a>
+								</li>
+								<li><a href="{{url('employee-details')}}"
+										class="{{ Request::is('employee-details') ? 'active' : '' }}">Employee
+										Details</a></li>
+								<li><a href="{{url('designations')}}"
+										class="{{ Request::is('designations') ? 'active' : '' }}">Designations</a></li>
+								<li><a href="{{url('policy')}}"
+										class="{{ Request::is('policy') ? 'active' : '' }}">Policies</a></li>
+							</ul>
+						</li>
+
+						</li>
+						<li class="submenu">
+							<a href="javascript:void(0);"
+								class="{{ Request::is('tickets', 'ticket-details', 'ticket-automation', 'ticket-reports') ? 'active subdrop' : '' }}">
+								<i class="ti ti-ticket"></i><span>Tickets</span>
+								<span class="menu-arrow"></span>
+							</a>
+							<ul>
+								<li><a href="{{url('tickets')}}"
+										class="{{ Request::is('tickets') ? 'active' : '' }}">Tickets</a></li>
+								<li><a href="{{url('ticket-details')}}"
+										class="{{ Request::is('ticket-details') ? 'active' : '' }}">Ticket Details</a>
+								</li>
+								<li><a href="{{url('ticket-automation')}}"
+										class="{{ Request::is('ticket-automation') ? 'active' : '' }}">Ticket Automation
+										<span class="badge badge-danger fs-10 fw-medium text-white p-1">New</span></a>
+								</li>
+								<li><a href="{{url('ticket-reports')}}"
+										class="{{ Request::is('ticket-reports') ? 'active' : '' }}">Ticket Reports <span
+											class="badge badge-danger fs-10 fw-medium text-white p-1">New</span></a>
+								</li>
+							</ul>
+						</li>
+						<li class="{{ Request::is('holidays') ? 'active' : '' }}">
+							<a href="{{url('holidays')}}">
+								<i class="ti ti-calendar-event"></i><span>Holidays</span>
+							</a>
+						</li>
+						<li class="submenu">
+							<a href="javascript:void(0);"
+								class="{{ Request::is('performance-indicator', 'performance-review', 'performance-appraisal', 'goal-tracking', 'goal-type') ? 'active subdrop' : '' }}">
+								<i class="ti ti-school"></i><span>Performance</span>
+								<span class="menu-arrow"></span>
+							</a>
+							<ul>
+								<li><a href="{{url('performance-indicator')}}"
+										class="{{ Request::is('performance-indicator') ? 'active' : '' }}">Performance
+										Indicator</a></li>
+								<li><a href="{{url('performance-review')}}"
+										class="{{ Request::is('performance-review') ? 'active' : '' }}">Performance
+										Review</a></li>
+								<li><a href="{{url('performance-appraisal')}}"
+										class="{{ Request::is('performance-appraisal') ? 'active' : '' }}">Performance
+										Appraisal</a></li>
+								<li><a href="{{url('goal-tracking')}}"
+										class="{{ Request::is('goal-tracking') ? 'active' : '' }}">Goal List</a></li>
+								<li><a href="{{url('goal-type')}}"
+										class="{{ Request::is('goal-type') ? 'active' : '' }}">Goal Type</a></li>
+							</ul>
+						</li>
+						<li class="submenu">
+							<a href="javascript:void(0);"
+								class="{{ Request::is('training', 'trainers', 'training-type', 'certification-tracking', 'learning-analytics') ? 'active subdrop' : '' }}">
+								<i class="ti ti-edit"></i><span>Training</span>
+								<span class="menu-arrow"></span>
+							</a>
+							<ul>
+								<li><a href="{{url('training')}}"
+										class="{{ Request::is('training') ? 'active' : '' }}">Training List</a></li>
+								<li><a href="{{url('trainers')}}"
+										class="{{ Request::is('trainers') ? 'active' : '' }}">Trainers</a></li>
+								<li><a href="{{url('training-type')}}"
+										class="{{ Request::is('training-type') ? 'active' : '' }}">Training Type</a>
+								</li>
+								<li><a href="{{url('certification-tracking')}}"
+										class="{{ Request::is('certification-tracking') ? 'active' : '' }}">Certification
+										Tracking <span
+											class="badge badge-danger fs-10 fw-medium text-white p-1">New</span></a>
+								</li>
+								<li><a href="{{url('learning-analytics')}}"
+										class="{{ Request::is('learning-analytics') ? 'active' : '' }}">Learning
+										Analytics <span
+											class="badge badge-danger fs-10 fw-medium text-white p-1">New</span></a>
+								</li>
+							</ul>
+						</li>
+						<li class="{{ Request::is('probation-management') ? 'active' : '' }}">
+							<a href="{{url('probation-management')}}">
+								<i class="ti ti-hourglass-empty"></i><span>Probation Management</span> <span
+									class="badge badge-danger fs-10 fw-medium text-white p-1">New</span>
+							</a>
+						</li>
+						<li class="{{ Request::is('notice-period-tracker') ? 'active' : '' }}">
+							<a href="{{url('notice-period-tracker')}}">
+								<i class="ti ti-calendar-stats"></i><span>Notice Period Tracker</span> <span
+									class="badge badge-danger fs-10 fw-medium text-white p-1">New</span>
+							</a>
+						</li>
+						<li class="{{ Request::is('promotion') ? 'active' : '' }}">
+							<a href="{{url('promotion')}}">
+								<i class="ti ti-speakerphone"></i><span>Promotion</span>
+							</a>
+						</li>
+						<li class="{{ Request::is('resignation') ? 'active' : '' }}">
+							<a href="{{url('resignation')}}">
+								<i class="ti ti-external-link"></i><span>Resignation</span>
+							</a>
+						</li>
+						<li class="{{ Request::is('termination') ? 'active' : '' }}">
+							<a href="{{url('termination')}}">
+								<i class="ti ti-circle-x"></i><span>Termination</span>
+							</a>
 						</li>
 					</ul>
 				</li>
@@ -407,187 +688,6 @@
 						</li>
 					</ul>
 				</li>
-				<li class="menu-title"><span>HRM</span></li>
-				<li>
-					<ul>
-						<li class="submenu">
-							<a href="javascript:void(0);"
-								class="{{ Request::is('employees', 'employees-grid', 'employee-details', 'departments', 'designations', 'policy') ? 'active subdrop' : '' }}">
-								<i class="ti ti-users"></i><span>Employees</span>
-								<span class="menu-arrow"></span>
-							</a>
-							<ul>
-								<li><a href="{{url('employees')}}"
-										class="{{ Request::is('employees') ? 'active' : '' }}">Employee Lists</a></li>
-								<li><a href="{{url('employees-grid')}}"
-										class="{{ Request::is('employees-grid') ? 'active' : '' }}">Employee Grid</a>
-								</li>
-								<li><a href="{{url('employee-details')}}"
-										class="{{ Request::is('employee-details') ? 'active' : '' }}">Employee
-										Details</a></li>
-								<li><a href="{{url('departments')}}"
-										class="{{ Request::is('departments') ? 'active' : '' }}">Departments</a></li>
-								<li><a href="{{url('designations')}}"
-										class="{{ Request::is('designations') ? 'active' : '' }}">Designations</a></li>
-								<li><a href="{{url('policy')}}"
-										class="{{ Request::is('policy') ? 'active' : '' }}">Policies</a></li>
-							</ul>
-						</li>
-						<li class="submenu">
-							<a href="javascript:void(0);"
-								class="{{ Request::is('tickets', 'ticket-details', 'ticket-automation', 'ticket-reports') ? 'active subdrop' : '' }}">
-								<i class="ti ti-ticket"></i><span>Tickets</span>
-								<span class="menu-arrow"></span>
-							</a>
-							<ul>
-								<li><a href="{{url('tickets')}}"
-										class="{{ Request::is('tickets') ? 'active' : '' }}">Tickets</a></li>
-								<li><a href="{{url('ticket-details')}}"
-										class="{{ Request::is('ticket-details') ? 'active' : '' }}">Ticket Details</a>
-								</li>
-								<li><a href="{{url('ticket-automation')}}"
-										class="{{ Request::is('ticket-automation') ? 'active' : '' }}">Ticket Automation
-										<span class="badge badge-danger fs-10 fw-medium text-white p-1">New</span></a>
-								</li>
-								<li><a href="{{url('ticket-reports')}}"
-										class="{{ Request::is('ticket-reports') ? 'active' : '' }}">Ticket Reports <span
-											class="badge badge-danger fs-10 fw-medium text-white p-1">New</span></a>
-								</li>
-							</ul>
-						</li>
-						<li class="{{ Request::is('holidays') ? 'active' : '' }}">
-							<a href="{{url('holidays')}}">
-								<i class="ti ti-calendar-event"></i><span>Holidays</span>
-							</a>
-						</li>
-						<li class="submenu">
-							<a href="javascript:void(0);"
-								class="{{ Request::is('leaves', 'leaves-employee', 'leave-settings', 'attendance-admin', 'attendance-employee', 'timesheets', 'schedule-timing', 'overtime', 'holiday-calendar', 'shift-swap-requests', 'work-from-home') ? 'active subdrop' : '' }}">
-								<i class="ti ti-file-time"></i><span>Attendance</span>
-								<span class="menu-arrow"></span>
-							</a>
-							<ul>
-								<li class="submenu submenu-two">
-									<a href="javascript:void(0);"
-										class="{{ Request::is('leaves', 'leaves-employee', 'leave-settings') ? 'active subdrop' : '' }}">Leaves<span
-											class="menu-arrow inside-submenu"></span></a>
-									<ul>
-										<li><a href="{{url('leaves')}}"
-												class="{{ Request::is('leaves') ? 'active' : '' }}">Leaves (Admin)</a>
-										</li>
-										<li><a href="{{url('leaves-employee')}}"
-												class="{{ Request::is('leaves-employee') ? 'active' : '' }}">Leave
-												(Employee)</a></li>
-										<li><a href="{{url('leave-settings')}}"
-												class="{{ Request::is('leave-settings') ? 'active' : '' }}">Leave
-												Settings</a></li>
-									</ul>
-								</li>
-								<li><a href="{{url('attendance-admin')}}"
-										class="{{ Request::is('attendance-admin') ? 'active' : '' }}">Attendance
-										(Admin)</a></li>
-								<li><a href="{{url('attendance-employee')}}"
-										class="{{ Request::is('attendance-employee') ? 'active' : '' }}">Attendance
-										(Employee)</a></li>
-								<li><a href="{{url('timesheets')}}"
-										class="{{ Request::is('timesheets') ? 'active' : '' }}">Timesheets</a></li>
-								<li><a href="{{url('schedule-timing')}}"
-										class="{{ Request::is('schedule-timing') ? 'active' : '' }}">Shift &
-										Schedule</a></li>
-								<li><a href="{{url('shift-swap-requests')}}"
-										class="{{ Request::is('shift-swap-requests') ? 'active' : '' }}">Shift Swap
-										Requests <span
-											class="badge badge-danger fs-10 fw-medium text-white p-1">New</span></a>
-								</li>
-								<li><a href="{{url('overtime')}}"
-										class="{{ Request::is('overtime') ? 'active' : '' }}">Overtime</a></li>
-								<li><a href="{{url('holiday-calendar')}}"
-										class="{{ Request::is('holiday-calendar') ? 'active' : '' }}">Holiday Calendar
-										<span class="badge badge-danger fs-10 fw-medium text-white p-1">New</span></a>
-								</li>
-								<li><a href="{{url('work-from-home')}}"
-										class="{{ Request::is('work-from-home') ? 'active' : '' }}">WFH Management <span
-											class="badge badge-danger fs-10 fw-medium text-white p-1">New</span></a>
-								</li>
-							</ul>
-						</li>
-						<li class="submenu">
-							<a href="javascript:void(0);"
-								class="{{ Request::is('performance-indicator', 'performance-review', 'performance-appraisal', 'goal-tracking', 'goal-type') ? 'active subdrop' : '' }}">
-								<i class="ti ti-school"></i><span>Performance</span>
-								<span class="menu-arrow"></span>
-							</a>
-							<ul>
-								<li><a href="{{url('performance-indicator')}}"
-										class="{{ Request::is('performance-indicator') ? 'active' : '' }}">Performance
-										Indicator</a></li>
-								<li><a href="{{url('performance-review')}}"
-										class="{{ Request::is('performance-review') ? 'active' : '' }}">Performance
-										Review</a></li>
-								<li><a href="{{url('performance-appraisal')}}"
-										class="{{ Request::is('performance-appraisal') ? 'active' : '' }}">Performance
-										Appraisal</a></li>
-								<li><a href="{{url('goal-tracking')}}"
-										class="{{ Request::is('goal-tracking') ? 'active' : '' }}">Goal List</a></li>
-								<li><a href="{{url('goal-type')}}"
-										class="{{ Request::is('goal-type') ? 'active' : '' }}">Goal Type</a></li>
-							</ul>
-						</li>
-						<li class="submenu">
-							<a href="javascript:void(0);"
-								class="{{ Request::is('training', 'trainers', 'training-type', 'certification-tracking', 'learning-analytics') ? 'active subdrop' : '' }}">
-								<i class="ti ti-edit"></i><span>Training</span>
-								<span class="menu-arrow"></span>
-							</a>
-							<ul>
-								<li><a href="{{url('training')}}"
-										class="{{ Request::is('training') ? 'active' : '' }}">Training List</a></li>
-								<li><a href="{{url('trainers')}}"
-										class="{{ Request::is('trainers') ? 'active' : '' }}">Trainers</a></li>
-								<li><a href="{{url('training-type')}}"
-										class="{{ Request::is('training-type') ? 'active' : '' }}">Training Type</a>
-								</li>
-								<li><a href="{{url('certification-tracking')}}"
-										class="{{ Request::is('certification-tracking') ? 'active' : '' }}">Certification
-										Tracking <span
-											class="badge badge-danger fs-10 fw-medium text-white p-1">New</span></a>
-								</li>
-								<li><a href="{{url('learning-analytics')}}"
-										class="{{ Request::is('learning-analytics') ? 'active' : '' }}">Learning
-										Analytics <span
-											class="badge badge-danger fs-10 fw-medium text-white p-1">New</span></a>
-								</li>
-							</ul>
-						</li>
-						<li class="{{ Request::is('probation-management') ? 'active' : '' }}">
-							<a href="{{url('probation-management')}}">
-								<i class="ti ti-hourglass-empty"></i><span>Probation Management</span> <span
-									class="badge badge-danger fs-10 fw-medium text-white p-1">New</span>
-							</a>
-						</li>
-						<li class="{{ Request::is('notice-period-tracker') ? 'active' : '' }}">
-							<a href="{{url('notice-period-tracker')}}">
-								<i class="ti ti-calendar-stats"></i><span>Notice Period Tracker</span> <span
-									class="badge badge-danger fs-10 fw-medium text-white p-1">New</span>
-							</a>
-						</li>
-						<li class="{{ Request::is('promotion') ? 'active' : '' }}">
-							<a href="{{url('promotion')}}">
-								<i class="ti ti-speakerphone"></i><span>Promotion</span>
-							</a>
-						</li>
-						<li class="{{ Request::is('resignation') ? 'active' : '' }}">
-							<a href="{{url('resignation')}}">
-								<i class="ti ti-external-link"></i><span>Resignation</span>
-							</a>
-						</li>
-						<li class="{{ Request::is('termination') ? 'active' : '' }}">
-							<a href="{{url('termination')}}">
-								<i class="ti ti-circle-x"></i><span>Termination</span>
-							</a>
-						</li>
-					</ul>
-				</li>
 				<li class="menu-title"><span>RECRUITMENT</span></li>
 				<li>
 					<ul>
@@ -725,44 +825,6 @@
 								<li><a href="{{url('roles-permissions')}}"
 										class="{{ Request::is('roles-permissions', 'permission') ? 'active' : '' }}">Roles
 										& Permissions</a></li>
-							</ul>
-						</li>
-						<li class="submenu">
-							<a href="javascript:void(0);"
-								class="{{ Request::is('expenses-report', 'invoice-report', 'payment-report', 'project-report', 'task-report', 'user-report', 'employee-report', 'payslip-report', 'attendance-report', 'leave-report', 'daily-report') ? 'active subdrop' : '' }}">
-								<i class="ti ti-user-star"></i><span>Reports</span>
-								<span class="menu-arrow"></span>
-							</a>
-							<ul>
-								<li><a href="{{url('expenses-report')}}"
-										class="{{ Request::is('expenses-report') ? 'active' : '' }}">Expense Report</a>
-								</li>
-								<li><a href="{{url('invoice-report')}}"
-										class="{{ Request::is('invoice-report') ? 'active' : '' }}">Invoice Report</a>
-								</li>
-								<li><a href="{{url('payment-report')}}"
-										class="{{ Request::is('payment-report') ? 'active' : '' }}">Payment Report</a>
-								</li>
-								<li><a href="{{url('project-report')}}"
-										class="{{ Request::is('project-report') ? 'active' : '' }}">Project Report</a>
-								</li>
-								<li><a href="{{url('task-report')}}"
-										class="{{ Request::is('task-report') ? 'active' : '' }}">Task Report</a></li>
-								<li><a href="{{url('user-report')}}"
-										class="{{ Request::is('user-report') ? 'active' : '' }}">User Report</a></li>
-								<li><a href="{{url('employee-report')}}"
-										class="{{ Request::is('employee-report') ? 'active' : '' }}">Employee Report</a>
-								</li>
-								<li><a href="{{url('payslip-report')}}"
-										class="{{ Request::is('payslip-report') ? 'active' : '' }}">Payslip Report</a>
-								</li>
-								<li><a href="{{url('attendance-report')}}"
-										class="{{ Request::is('attendance-report') ? 'active' : '' }}">Attendance
-										Report</a></li>
-								<li><a href="{{url('leave-report')}}"
-										class="{{ Request::is('leave-report') ? 'active' : '' }}">Leave Report</a></li>
-								<li><a href="{{url('daily-report')}}"
-										class="{{ Request::is('daily-report') ? 'active' : '' }}">Daily Report</a></li>
 							</ul>
 						</li>
 						<li class="submenu">
@@ -1468,11 +1530,11 @@
 				<li>
 					<ul>
 						<li>
-							<a href="https://smarthr.dreamstechnologies.com/laravel/documentation/index.html"
+							<a href="https://Hr Vision.dreamstechnologies.com/laravel/documentation/index.html"
 								target="_blank"><i class="ti ti-file-text"></i><span>Documentation</span></a>
 						</li>
 						<li>
-							<a href="https://smarthr.dreamstechnologies.com/laravel/documentation/changelog.html"
+							<a href="https://Hr Vision.dreamstechnologies.com/laravel/documentation/changelog.html"
 								target="_blank"><i class="ti ti-exchange"></i><span>Changelog</span><span
 									class="badge bg-pink badge-xs text-white fs-10 ms-s">v2.0.1</span></a>
 						</li>

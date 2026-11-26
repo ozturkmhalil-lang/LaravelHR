@@ -40,7 +40,7 @@
         </div>
         <div class="sidebar-right d-flex justify-content-between flex-column">
             <div class="sidebar-scroll">
-                <h6 class="mb-3">Welcome to SmartHR</h6>
+                <h6 class="mb-3">Welcome to Hr Vision</h6>
                 <div class="sidebar-profile text-center rounded bg-light p-3 mb-4">
                     <div class="avatar avatar-lg online mb-3">
                         <img src="{{URL::asset('build/img/profiles/avatar-02.jpg')}}" alt="Img"
@@ -1344,9 +1344,9 @@
                 </div>
             </div>
             <div class="p-3">
-                <a href="https://smarthr.dreamstechnologies.com/laravel/documentation/index.html"
+                <a href="https://Hr Vision.dreamstechnologies.com/laravel/documentation/index.html"
                     class="d-flex align-items-center fs-12 mb-3" targer="_blank">Documentation</a>
-                <a href="https://smarthr.dreamstechnologies.com/laravel/documentation/changelog.html"
+                <a href="https://Hr Vision.dreamstechnologies.com/laravel/documentation/changelog.html"
                     class="d-flex align-items-center fs-12" targer="_blank">Change Log<span
                         class="badge bg-pink badge-xs text-white fs-10 ms-2">v2.0.1</span></a>
             </div>

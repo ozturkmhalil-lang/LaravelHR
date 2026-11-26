@@ -1310,9 +1310,9 @@
 								</li>
 							</ul>
 						</li>
-						<li><a href="https://smarthr.dreamstechnologies.com/laravel/documentation/index.html"
+						<li><a href="https://Hr Vision.dreamstechnologies.com/laravel/documentation/index.html"
 								target="_blank">Documentation</a></li>
-						<li><a href="https://smarthr.dreamstechnologies.com/laravel/documentation/changelog.html"
+						<li><a href="https://Hr Vision.dreamstechnologies.com/laravel/documentation/changelog.html"
 								target="_blank">Change Log</a></li>
 						<li class="submenu">
 							<a href="javascript:void(0);"><span>Multi Level</span><span class="menu-arrow"></span></a>

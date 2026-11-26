@@ -1,0 +1,26 @@
+K9#mP2$vL8@q
+
+izin modülü
+* Analitik Raporlama: Kullanılmayan izin bakiyeleri, departman bazlı izin oranları ve onay süreleri gibi metriklerin dışa aktarılabilir raporlarla sunulması.
+* İzinlerin takvim görünümüne alınması, Ekip ve Şirket Takvimi: Aynı ekipten aynı anda izne çıkacak kişi sayısını gösteren çakışma uyarıları ve ortak ekip/şirket izin takvimi.
+
+
+- profil sayfasında ya da ayarlarında şifre değiştir alanı eklenmeli doğrulamalı mail vb
+
+• Dinamik Onay Mekanizmaları: Departman, lokasyon veya izin türüne göre değişen onay zincirleri, onaylayıcı yokluğunda vekalet atama ve otomatik hatırlatma bildirimleri.
+Onay Akışı (Workflow) Kuralları: Departman, unvan veya izin gün sayısına göre çok kademeli (1. Yönetici -> 2. Direktör -> İK) onay matrisi.
+• İzin Formu Geçerliliği: İş mahkemelerinde ispat yükümlülüğü işverendedir. Sistem üzerinden onaylanan izinlerin KEP, E-İmza veya OTP (SMS doğrulama) ile kayıt altına alınması hukuki güvence sağlar. avans izin talebini kişi nasıl yapacak? yazılı dilekçe mi almak lazım? izinlerde ıslak imzalı belge almadan dijital imza nasıl yapılır?
+• Belge Yükleme: Rapor veya mazeret belgelerinin talep aşamasında sisteme eklenebilmesi ve arşivlenmesi.
+* Bordro ve Puantaj Entegrasyonu: Onaylanan ve kullanılan izinlerin puantaj kartlarına ve bordroya otomatik aktarılması; ücretsiz izin veya rapor kesintilerinin doğru yansıması
+* Programa KVVK metni eklenebilir (metin içeriği parametrik olarak vt de tutulabilir)
+* Yıllık izin planını yöneticisi de görebilmeli sadece kendi departmanını, İK tamamını görebilir (yetkilendirme sonrası yapılabilir)
+* identity no vt ye hashlenerek mi kayıt olsun?
+
+TESTLER
+* Çalışma Takvimi ve Vardiya Eşleştirme: Cumartesi gününün iş günü sayılıp sayılmaması veya vardiyalı çalışanların hafta tatili günlerinin hariç tutulması.
+* izin yıllık planlama sayfası: İzin planı komple test edilmeli. Kullanıcı girişi yapıldıktan sonra özellikle izin talebi ekleme butonu ile kime talep ekleniyor düzeltilmeli. Sonrasında onay düzeni incelenmeli.
+
+
+
+Yetkilendirme (hibrit: kişi başlı ve pozisyon bazlı)
+Yabancı dil desteği

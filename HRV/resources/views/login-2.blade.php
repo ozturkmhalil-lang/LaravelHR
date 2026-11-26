@@ -27,13 +27,15 @@
 									<div class="">
 										<div class="text-center mb-3">
 											<h2 class="mb-2">Giriş Yapın</h2>
-											<p class="mb-0">Lütfen giriş bilgilerinizi giriniz</p>
+											<p class="mb-0">Lütfen TC Kimlik numaranızı giriniz</p>
 										</div>
 										<div class="mb-3">
-											<label class="form-label">TC. Kimlik Numarası</label>
-											<div class="pass-group">
-												<input type="password" class="pass-input form-control">
-												<span class="ti toggle-password ti-eye-off"></span>
+											<label class="form-label">T.C. Kimlik No</label>
+											<div class="input-group">
+												<input type="text" value="" class="form-control border-end-0">
+												<span class="input-group-text border-start-0">
+													<i class="ti ti-mail"></i>
+												</span>
 											</div>
 										</div>
 										<div class="mb-3">
@@ -45,19 +47,22 @@
 										</div>
 										<div class="d-flex align-items-center justify-content-between mb-3">
 											<div class="d-flex align-items-center">
-
+												<div class="form-check form-check-md mb-0">
+													<input class="form-check-input" id="remember_me" type="checkbox">
+													<label for="remember_me" class="form-check-label mt-0">Beni Hatırla</label>
+												</div>
 											</div>
 											<div class="text-end">
-												<a href="{{url('forgot-password-2')}}" class="hover-a">Şifremi
+												<a href="{{url('forgot-password-2')}}" class="link-danger">Şifremi
 													Unuttum?</a>
 											</div>
 										</div>
 										<div class="mb-3">
-											<button type="submit" class="btn btn-primary w-100">Giriş Yap</button>
+											<button type="submit" class="btn btn-primary w-100">Sign In</button>
 										</div>
 										<div class="text-center">
-											<h6 class="fw-normal text-dark mb-0">Kullanıcınız yok mu?
-												<a href="{{url('register-2')}}" class="hover-a"> Kullanıcı Oluştur</a>
+											<h6 class="fw-normal text-dark mb-0">Don’t have an account?
+												<a href="{{url('register-2')}}" class="hover-a"> Create Account</a>
 											</h6>
 										</div>
 									</div>

@@ -1503,9 +1503,9 @@
                                                 </li>
                                             </ul>
                                         </li>
-                                        <li><a href="https://smarthr.dreamstechnologies.com/laravel/documentation/index.html"
+                                        <li><a href="https://Hr Vision.dreamstechnologies.com/laravel/documentation/index.html"
                                                 target="_blank">Documentation</a></li>
-                                        <li><a href="https://smarthr.dreamstechnologies.com/laravel/documentation/changelog.html"
+                                        <li><a href="https://Hr Vision.dreamstechnologies.com/laravel/documentation/changelog.html"
                                                 target="_blank">Change Log</a></li>
                                         <li class="submenu">
                                             <a href="javascript:void(0);"><span>Multi Level</span><span
@@ -1732,8 +1732,11 @@
                         <a href="javascript:void(0);" class="dropdown-toggle d-flex align-items-center"
                             data-bs-toggle="dropdown">
                             <span class="avatar avatar-md online">
-                                <img src="{{URL::asset('build/img/profiles/avatar-12.jpg')}}" alt="Img"
-                                    class="img-fluid rounded-circle">
+                                @if(auth()->user()?->photo)
+                                    <img src="{{ asset('storage/' . auth()->user()->photo) }}" alt="Img" class="img-fluid rounded-circle">
+                                @else
+                                    <img src="{{ URL::asset('build/img/profiles/avatar-12.jpg') }}" alt="Img" class="img-fluid rounded-circle">
+                                @endif
                             </span>
                         </a>
                         <div class="dropdown-menu shadow-none">
@@ -1741,11 +1744,15 @@
                                 <div class="card-header">
                                     <div class="d-flex align-items-center">
                                         <span class="avatar avatar-lg me-2 avatar-rounded">
-                                            <img src="{{URL::asset('build/img/profiles/avatar-12.jpg')}}" alt="img">
+                                            @if(auth()->user()?->photo)
+                                                <img src="{{ asset('storage/' . auth()->user()->photo) }}" alt="Img" class="img-fluid rounded-circle">
+                                            @else
+                                                <img src="{{ URL::asset('build/img/profiles/avatar-12.jpg') }}" alt="Img" class="img-fluid rounded-circle">
+                                            @endif
                                         </span>
                                         <div>
-                                            <h5 class="mb-0">Kevin Larry</h5>
-                                            <p class="fs-12 fw-medium mb-0">warren@example.com</p>
+                                            <h5>{{ auth()->user()?->full_name ?? 'Misafir' }}</h5>
+                                            <p class="fs-12 fw-medium mb-0">{{ auth()->user()?->email ?? '—' }}</p>
                                         </div>
                                     </div>
                                 </div>
@@ -1769,10 +1776,13 @@
                                     </a>
                                 </div>
                                 <div class="card-footer">
-                                    <a class="dropdown-item d-inline-flex align-items-center p-0 py-2"
-                                        href="{{url('login')}}">
-                                        <i class="ti ti-login me-2"></i>Logout
-                                    </a>
+                                    <form method="POST" action="{{ route('logout') }}" class="m-0">
+                                        @csrf
+                                        <button type="submit"
+                                                class="dropdown-item d-inline-flex align-items-center p-0 py-2 border-0 bg-transparent w-100 text-start">
+                                            <i class="ti ti-login me-1"></i> Çıkış Yap
+                                        </button>
+                                    </form>
                                 </div>
                             </div>
                         </div>

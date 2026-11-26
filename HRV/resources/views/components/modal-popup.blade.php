@@ -36063,7 +36063,7 @@
 
 @if(Route::is('holiday-calendar'))
 	<div class="footer d-sm-flex align-items-center justify-content-between border-top bg-white p-3">
-		<p class="mb-0">2014 - 2026 &copy; SmartHR.</p>
+		<p class="mb-0">2014 - 2026 &copy; Hr Vision.</p>
 		<p>Designed &amp; Developed By <a href="#" class="text-primary">Dreams</a></p>
 	</div>
 
@@ -62427,10 +62427,10 @@
 						<div class="col-md-7">
 							<p class="text-dark mb-2 fw-medium fs-16">Invoice From :</p>
 							<div>
-								<p class="mb-1">SmartHR</p>
+								<p class="mb-1">Hr Vision</p>
 								<p class="mb-1">367 Hillcrest Lane, Irvine, California,
 									United States</p>
-								<p class="mb-1">smarthr@example.com</p>
+								<p class="mb-1">Hr Vision@example.com</p>
 							</div>
 						</div>
 						<div class="col-md-5">
@@ -64631,10 +64631,10 @@
 						<div class="col-md-7">
 							<p class="text-dark mb-2 fw-medium fs-16">Invoice From :</p>
 							<div>
-								<p class="mb-1">SmartHR</p>
+								<p class="mb-1">Hr Vision</p>
 								<p class="mb-1">367 Hillcrest Lane, Irvine, California,
 									United States</p>
-								<p class="mb-1">smarthr@example.com</p>
+								<p class="mb-1">Hr Vision@example.com</p>
 							</div>
 						</div>
 						<div class="col-md-5">

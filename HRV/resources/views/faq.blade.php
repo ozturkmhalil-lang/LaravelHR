@@ -113,10 +113,10 @@
 										</div>
 									</td>
 									<td>
-										<h6 class="fw-medium"><a href="#">Is the data stored in an SmartHR
+										<h6 class="fw-medium"><a href="#">Is the data stored in an Hr Vision
 												secure?</a></h6>
 									</td>
-									<td>Yes, SmartHR is design with advanced security measures, including data
+									<td>Yes, Hr Vision is design with advanced security measures, including data
 										encryption</td>
 									<td>Feature</td>
 									<td>
@@ -158,7 +158,7 @@
 									</td>
 									<td>
 										<h6 class="fw-medium"><a href="#">How do I generate custom reports in the
-												SmartHR?</a></h6>
+												Hr Vision?</a></h6>
 									</td>
 									<td>Custom reports can be generated using the reporting module within the HRMS
 									</td>
@@ -202,7 +202,7 @@
 									</td>
 									<td>
 										<h6 class="fw-medium"><a href="#">How do I process payroll in the
-												SmartHR?</a></h6>
+												Hr Vision?</a></h6>
 									</td>
 									<td>Reviewing employee hours and deductions and executing payments.</td>
 									<td>Payroll</td>
@@ -265,10 +265,10 @@
 										</div>
 									</td>
 									<td>
-										<h6 class="fw-medium"><a href="#">Is the data stored in an SmartHR
+										<h6 class="fw-medium"><a href="#">Is the data stored in an Hr Vision
 												secure?</a></h6>
 									</td>
-									<td>Yes, SmartHR is design with advanced security measures, including data
+									<td>Yes, Hr Vision is design with advanced security measures, including data
 										encryption</td>
 									<td>Employee</td>
 									<td>

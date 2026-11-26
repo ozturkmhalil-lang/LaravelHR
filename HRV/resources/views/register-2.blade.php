@@ -76,34 +76,9 @@
 												<a href="{{url('login-2')}}" class="hover-a">Sign In</a>
 											</h6>
 										</div>
-										<div class="login-or">
-											<span class="span-or">Or</span>
-										</div>
-										<div class="mt-2">
-											<div class="d-flex align-items-center justify-content-center flex-wrap">
-												<div class="text-center me-2 flex-fill">
-													<a href="javascript:void(0);"
-														class="br-10 p-2 btn btn-info d-flex align-items-center justify-content-center">
-														<img class="img-fluid m-1" src="{{URL::asset('build/img/icons/facebook-logo.svg')}}" alt="Facebook">
-													</a>
-												</div>
-												<div class="text-center me-2 flex-fill">
-													<a href="javascript:void(0);"
-														class="br-10 p-2 btn btn-outline-light border d-flex align-items-center justify-content-center">
-														<img class="img-fluid m-1" src="{{URL::asset('build/img/icons/google-logo.svg')}}" alt="Facebook">
-													</a>
-												</div>
-												<div class="text-center flex-fill">
-													<a href="javascript:void(0);"
-														class="bg-dark br-10 p-2 btn btn-dark d-flex align-items-center justify-content-center">
-														<img class="img-fluid m-1" src="{{URL::asset('build/img/icons/apple-logo.svg')}}" alt="Apple">
-													</a>
-												</div>
-											</div>
-										</div>
 									</div>
 									<div class="mt-5 pb-4 text-center">
-										<p class="mb-0 text-gray-9">Copyright &copy; 2026 - Smarthr</p>
+										<p class="mb-0 text-gray-9">Copyright &copy; 2026 - Hr Vision</p>
 									</div>
 								</div>
 							</form>

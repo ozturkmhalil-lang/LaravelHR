@@ -1,10 +1,10 @@
 /*
 Author       : Dreamstechnologies
-Template Name: Smarthr - Bootstrap Admin Template
+Template Name: Hr Vision - Bootstrap Admin Template
 */
 (function () {
     "use strict";
-	
+
 	// Coming Soon
 	if (document.querySelector('.comming-soon-pg')) {
 		// Get html elements
@@ -51,5 +51,5 @@ Template Name: Smarthr - Bootstrap Admin Template
 
 		setCountdown()
 	}
-	
+
 })();

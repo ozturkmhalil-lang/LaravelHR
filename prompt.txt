@@ -1,0 +1,123 @@
+livewire ile yazılmış örnek crud laravel mvc php projesi
+gösterir misin. Modal popup kullanacak. Validasyon özellikleri de olsun jquery ajax vb olmasın. migrate sayfamda hazır, tekrar kod gönderme. oluşturacağın php dosylarını hangi yol a kayıt edeceğimi de belirt. 
+ mysql veritabanındaki alanlar bunlar, buna uygun olarak hazırla
+footer header gibi layout yapısı mevcut.
+
+company_id 
+company_name
+email 
+website
+phone
+adress
+currency
+language
+is_active
+created_at
+updated_at
+
+
+logo alanı olmalı ondan hariç başkaca alanlarda olacaksa ekle
+vergi no vb gibi
+
+
+
+HRV1 Laravel Livewire Company CRUD projesine devam ediyoruz.
+
+Proje detayları:
+- Laravel 13.23.0, PHP 8.5.10, MySQL portu 3307
+- Veritabanı: laravel_HRV
+- Tablo: companies (primary key: company_id)
+- is_active: ENUM('active','inactive') — Model'de accessor/mutator YOK, Livewire'da manuel 'active'/'inactive' çevrimi var
+- adress: tek 'd' (tabloya uygun)
+- getRawOriginal('is_active') ile raw ENUM değeri okunuyor
+- WithPagination + bootstrap theme, paginate(10)
+- Sıralama: sortByField() metodu, sortField + sortDirection
+- Blade: gridjs-th class'ları yerine ti ti-caret-up/down ikonları kullanılıyor
+- İstatistik kartları (totalCompanies, activeCompanies, inactiveCompanies) Livewire component render() içinde hesaplanıyor
+- Layout: layout.mainlayout, companies.blade.php (companies/index.blade.php DEĞİL)
+- Controller: view('companies') — istatistikleri Controller'dan DEĞİL, Livewire render'dan alıyor
+
+Dosyalar:
+- app/Models/Company.php
+- app/Http/Controllers/CompanyController.php
+- app/Livewire/CompanyManager.php
+- routes/web.php
+- resources/views/companies.blade.php
+- resources/views/livewire/company-manager.blade.php
+
+Yapılacaklar:
+- Şirket tablosuna yeni alanlar ekleyeceğiz (tax_number, city, country, logo vb.)
+- Migration + Model + Livewire + Blade güncellenecek
+
+
+
+Aşağıda gönderdiğim alanlar (Employee list) için crud oluşturur musun? daha önce yaptığın companies crud ile aynı formatta olsun biçim görünüm vb. modal için vt alanlarındaki satır boşluklarını görebilirsin, 3 sekmeli modal olsun yani gönderdiğim sıralamaya göre.
+HRV1 laravel php projem için.
+
+
+id
+employee_id
+photo
+first_name
+middle_name
+sur_name
+company_main_id
+main_department_id
+sub_department_id
+job_title_id
+employment_type
+contract_type
+manager_id
+grade_id
+reports_to_id
+collar_id
+shift_id
+hired_on
+is_active
+probation_end_date
+termination_date
+termination_reason
+
+identity_no
+social_security_no
+gender
+birth_date
+birth_place
+marital_status
+nationality 
+education_status_id
+field_of_study
+graduation_school
+languages
+about
+email
+phone_cell
+adress
+address_city
+address_country
+passport_no
+passport_expiry
+military_status
+disability_status
+disability_rate
+phone_emergency
+phone_emergency_name
+
+password
+password_confirm
+overtime
+suggestion_memb
+lang
+salary_amount
+salary_currency
+bank_name
+bank_iban
+payroll_id
+time_attendace_id
+cost_center_id
+last_login_at
+created_by
+updated_by
+created_at
+updated_at
+
