@@ -300,6 +300,17 @@
     </div>
 
     {{-- Ekleme / Düzenleme Modal Popup (3 Sekmeli) --}}
+    @if(!$this->hasShifts)
+        <div class="alert alert-warning d-flex align-items-start gap-2">
+            <i class="ti ti-alert-triangle fs-18 mt-1"></i>
+            <div>
+                <strong>Vardiya tanımı bulunmuyor.</strong><br>
+                Çalışan kaydı oluşturmadan önce en az bir vardiya tanımlamalısınız.
+                <a href="{{ route('shifts') }}" class="alert-link">Vardiya tanımla</a>
+            </div>
+        </div>
+    @endif
+
     @if ($modalOpen)
         <div class="modal fade show" tabindex="-1" style="display:block; background:rgba(0,0,0,.5);">
             <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
@@ -532,15 +543,32 @@
                                 </div>
                                 {{-- Vardiya --}}
                                 <div class="col-md-4 mb-3">
-                                    <label class="form-label">Vardiya</label>
-                                    <select class="form-select {{ $errors->has('shift_id') ? 'is-invalid' : '' }}" wire:model="shift_id">
-                                        <option value="">Seçiniz</option>
-                                        @foreach(\App\Models\Shift::where('is_active', true)->orderBy('name')->get() as $shift)
-                                            <option value="{{ $shift->id }}">{{ $shift->name }}</option>
-                                        @endforeach
-                                    </select>
-                                    @error('shift_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                    <label class="form-label">Vardiya <span class="text-danger">*</span></label>
+
+                                    <div class="d-flex gap-2">
+                                        <select class="form-select @error('shift_id') is-invalid @enderror"
+                                                wire:model="shift_id"
+                                                @disabled(!$this->hasShifts)>
+                                            <option value="">Seçiniz</option>
+                                            @foreach($this->shifts as $shift)
+                                                <option value="{{ $shift->id }}">
+                                                    {{ $shift->name }} ({{ $shift->workingDaysCount() }} gün/hafta)
+                                                </option>
+                                            @endforeach
+                                        </select>
+
+                                        <a href="{{ route('shifts') }}" class="btn btn-outline-primary" title="Yeni vardiya tanımla">
+                                            <i class="ti ti-plus"></i>
+                                        </a>
+                                    </div>
+
+                                    <small class="text-muted">
+                                        Çalışanın haftada kaç gün ve hangi saatlerde çalıştığını belirler.
+                                    </small>
+
+                                    @error('shift_id') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                                 </div>
+
 
                                 {{-- İşe Giriş Tarihi --}}
                                 <div class="col-md-4 mb-3">
@@ -697,21 +725,47 @@
                                     <textarea class="form-control {{ $errors->has('adress') ? 'is-invalid' : '' }}" wire:model="adress" rows="2"></textarea>
                                     @error('adress')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
-
+                                {{-- Ülke --}}
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Ülke <span class="text-danger">*</span></label>
+                                    <select class="form-select @error('address_country') is-invalid @enderror"
+                                            wire:model.live="address_country">
+                                        @foreach($this->countries as $code => $name)
+                                            <option value="{{ $code }}">{{ $name }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('address_country') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                </div>
                                 {{-- Şehir --}}
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Şehir</label>
-                                    <input type="text" class="form-control {{ $errors->has('address_city') ? 'is-invalid' : '' }}" wire:model="address_city">
-                                    @error('address_city')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                                </div>
 
-                                {{-- Ülke --}}
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Ülke</label>
-                                    <input type="text" class="form-control {{ $errors->has('address_country') ? 'is-invalid' : '' }}" wire:model="address_country">
-                                    @error('address_country')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                                </div>
+                                    @if(!empty($this->cities))
+                                        {{-- Listesi olan ülke: aranabilir seçim --}}
+                                        <input list="city-list"
+                                            class="form-control @error('address_city') is-invalid @enderror"
+                                            wire:model="address_city"
+                                            placeholder="Yazarak arayın veya seçin...">
 
+                                        <datalist id="city-list">
+                                            @foreach($this->cities as $city)
+                                                <option value="{{ $city }}">
+                                            @endforeach
+                                        </datalist>
+                                    @else
+                                        {{-- Listesi olmayan ülke: serbest yazım --}}
+                                        <input type="text"
+                                            class="form-control @error('address_city') is-invalid @enderror"
+                                            wire:model="address_city"
+                                            placeholder="Şehir adı yazın...">
+
+                                        <small class="text-muted">
+                                            Bu ülke için hazır liste yok, şehir adını elle yazabilirsiniz.
+                                        </small>
+                                    @endif
+
+                                    @error('address_city') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
+                                </div>
                                 {{-- Pasaport No --}}
                                 <div class="col-md-4 mb-3">
                                     <label class="form-label">Pasaport No</label>
@@ -870,7 +924,10 @@
                                 {{-- Maliyet Merkezi --}}
                                 <div class="col-md-4 mb-3">
                                     <label class="form-label">Maliyet Merkezi</label>
-                                    <input type="number" class="form-control {{ $errors->has('cost_center_id') ? 'is-invalid' : '' }}" wire:model="cost_center_id">
+                                    <input type="text"
+                                        class="form-control @error('cost_center_id') is-invalid @enderror"
+                                        wire:model="cost_center_id"
+                                        placeholder="Örn. CC-1001">
                                     @error('cost_center_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
 
@@ -964,7 +1021,10 @@
 
                         <div class="modal-footer">
                             <button type="button" class="btn btn-secondary" wire:click="closeModal">İptal</button>
-                            <button type="submit" class="btn btn-primary" wire:loading.attr="disabled">
+                            <button type="submit"
+                                    class="btn btn-primary"
+                                    wire:loading.attr="disabled"
+                                    @disabled(!$this->hasShifts)>
                                 <span wire:loading.remove wire:target="store,update">{{ $editMode ? 'Güncelle' : 'Kaydet' }}</span>
                                 <span wire:loading wire:target="store,update">İşleniyor...</span>
                             </button>

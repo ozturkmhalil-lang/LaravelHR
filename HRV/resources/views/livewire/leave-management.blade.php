@@ -413,7 +413,7 @@
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Duration</label>
                                     <input type="number" wire:model="duration" class="form-control" readonly disabled>
-                                    <small class="text-muted">Otomatik hesaplanır (hafta sonu ve tatil günleri hariç)</small>
+                                    <small class="text-muted">Otomatik hesaplanır</small>
                                 </div>
                                 @endif
                                 {{-- Duration (hourly only) --}}

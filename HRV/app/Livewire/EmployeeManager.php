@@ -11,11 +11,12 @@ use App\Models\Company;
 use App\Models\Department;
 use App\Models\SubDepartment;
 use App\Models\JobTitle;
+use App\Models\Shift;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use App\Mail\EmployeePasswordReset;
-
 
 class EmployeeManager extends Component
 {
@@ -24,9 +25,9 @@ class EmployeeManager extends Component
 
     // Filtre & arama
     public $search = '';
-    public $filterStatus = '';      // '', 'active', 'inactive'
-    public $filterCompany = '';     // company_id
-    public $filterDepartment = '';  // main_department_id
+    public $filterStatus = '';
+    public $filterCompany = '';
+    public $filterDepartment = '';
     public $perPage = 10;
     protected $paginationTheme = 'bootstrap';
 
@@ -94,7 +95,7 @@ class EmployeeManager extends Component
     public $phone_cell;
     public $adress;
     public $address_city;
-    public $address_country;
+    public $address_country = 'TR';   // varsayılan Türkiye
     public $passport_no;
     public $passport_expiry;
     public $military_status;
@@ -133,6 +134,60 @@ class EmployeeManager extends Component
     public $departments = [];
     public $subDepartments = [];
 
+    // ══════════════════════════════════════
+    // ÜLKE / ŞEHİR (config tabanlı)
+    // ══════════════════════════════════════
+
+    #[Computed]
+    public function countries(): array
+    {
+        return config('locations.countries', []);
+    }
+
+    #[Computed]
+    public function cities(): array
+    {
+        return config("locations.cities.{$this->address_country}", []);
+    }
+
+    public function updatedAddressCountry(): void
+    {
+        $this->address_city = '';   // ülke değişince şehri sıfırla
+    }
+
+    public function updatedAddressCity(): void
+{
+    $this->address_city = $this->normalizeCity($this->address_city);
+    $this->resetValidation('address_city');
+}
+
+    private function normalizeCity(?string $value): string
+    {
+        $value = trim((string) $value);
+
+        if ($value === '') {
+            return '';
+        }
+
+        $cities = config("locations.cities.{$this->address_country}", []);
+
+        // Liste varsa: doğru yazımı bul
+        foreach ($cities as $city) {
+            if (mb_strtolower($city, 'UTF-8') === mb_strtolower($value, 'UTF-8')) {
+                return $city;
+            }
+        }
+
+        // Liste yoksa veya eşleşme bulunamadıysa: başlık formatı
+        return mb_convert_case($value, MB_CASE_TITLE, 'UTF-8');
+    }
+
+
+
+    // ══════════════════════════════════════
+    // ŞİFRE İŞLEMLERİ
+    // ══════════════════════════════════════
+
     public function confirmClearPassword($id)
     {
         $this->clearPasswordId = $id;
@@ -145,14 +200,10 @@ class EmployeeManager extends Component
         $this->clearPasswordId = null;
     }
 
-    /**
-     * Şifreyi sil — kullanıcı yeniden kayıt olmak zorunda kalır
-     */
     public function clearPassword()
     {
         $emp = Employee::findOrFail($this->clearPasswordId);
 
-        // ── Kendi hesabınız için kullanamazsınız ──
         if ($emp->id === auth()->id()) {
             $this->confirmingClearPassword = false;
             $this->clearPasswordId = null;
@@ -174,6 +225,10 @@ class EmployeeManager extends Component
 
         session()->flash('message', $emp->first_name . ' ' . $emp->sur_name . ' kullanıcısının şifresi silindi. Kullanıcı yeniden kayıt olmalıdır.');
     }
+
+    // ══════════════════════════════════════
+    // DOĞRULAMA
+    // ══════════════════════════════════════
 
     protected function rules()
     {
@@ -203,7 +258,7 @@ class EmployeeManager extends Component
             'grade_id'              => 'nullable|integer',
             'reports_to_id'         => 'nullable|integer',
             'collar_id'             => 'required|in:white,blue,no_collar',
-            'shift_id'              => 'nullable|exists:shifts,id',
+            'shift_id'              => 'required|exists:shifts,id',
             'hired_on'              => 'required|date',
             'is_active'             => 'boolean',
             'probation_end_date'    => 'nullable|date',
@@ -228,8 +283,24 @@ class EmployeeManager extends Component
             'email'                 => $emailUnique,
             'phone_cell'            => 'nullable|string|max:50',
             'adress'                => 'nullable|string|max:500',
-            'address_city'          => 'nullable|string|max:100',
-            'address_country'       => 'nullable|string|max:100',
+            'address_country'       => ['required', Rule::in(array_keys(config('locations.countries', [])))],
+            'address_city' => [
+                'nullable',
+                function ($attribute, $value, $fail) {
+                    $allowed = config("locations.cities.{$this->address_country}", []);
+
+                    // Liste tanımlıysa: listeden seçim zorunlu
+                    if (!empty($allowed) && !in_array($value, $allowed, true)) {
+                        $fail('Lütfen listeden bir şehir seçin.');
+                        return;
+                    }
+
+                    // Liste yoksa: serbest yazım, sadece uzunluk kontrolü
+                    if (empty($allowed) && mb_strlen((string) $value) > 100) {
+                        $fail('Şehir adı en fazla 100 karakter olabilir.');
+                    }
+                },
+            ],
             'passport_no'           => 'nullable|string|max:50',
             'passport_expiry'       => 'nullable|date',
             'military_status'       => 'nullable|in:completed,exempt,postponed,not_applicable',
@@ -248,7 +319,7 @@ class EmployeeManager extends Component
             'bank_iban'             => 'nullable|string|max:50',
             'payroll_id'            => 'nullable|string|max:50',
             'time_attendace_id'     => 'nullable|string|max:50',
-            'cost_center_id'        => 'nullable|integer',
+            'cost_center_id'        => 'nullable|string|max:50',
         ];
     }
 
@@ -268,7 +339,16 @@ class EmployeeManager extends Component
         'collar_id.in'              => 'Geçersiz yaka türü.',
         'salary_currency.in'        => 'Geçersiz para birimi.',
         'lang.in'                   => 'Geçersiz dil.',
+        'shift_id.required'         => 'Vardiya seçimi zorunludur.',
+        'shift_id.exists'           => 'Seçilen vardiya geçersiz.',
+        'address_country.required'  => 'Ülke seçimi zorunludur.',
+        'address_country.in'        => 'Lütfen listeden bir ülke seçin.',
+        'address_city.in'           => 'Lütfen listeden bir şehir seçin.',
     ];
+
+    // ══════════════════════════════════════
+    // FİLTRELER
+    // ══════════════════════════════════════
 
     public function updatingSearch()
     {
@@ -307,9 +387,6 @@ class EmployeeManager extends Component
         $this->resetPage();
     }
 
-    /**
-     * Filtre dropdown'u için şirket listesi
-     */
     #[Computed]
     public function companyOptions()
     {
@@ -318,9 +395,6 @@ class EmployeeManager extends Component
             ->get();
     }
 
-    /**
-     * Filtre dropdown'u için görev yeri (departman) listesi
-     */
     #[Computed]
     public function departmentOptions()
     {
@@ -329,9 +403,22 @@ class EmployeeManager extends Component
             ->pluck('name');
     }
 
-    /**
-     * Ana departman değişince alt departmanı sıfırla ve listeyi yenile
-     */
+    #[Computed]
+    public function shifts()
+    {
+        return Shift::where('is_active', true)->orderBy('name')->get();
+    }
+
+    #[Computed]
+    public function hasShifts(): bool
+    {
+        return $this->shifts->isNotEmpty();
+    }
+
+    // ══════════════════════════════════════
+    // DEPARTMAN / FOTO / SEÇİM
+    // ══════════════════════════════════════
+
     public function updatedMainDepartmentId($value)
     {
         $this->sub_department_id = '';
@@ -388,6 +475,10 @@ class EmployeeManager extends Component
         }
     }
 
+    // ══════════════════════════════════════
+    // MODAL
+    // ══════════════════════════════════════
+
     public function openModal()
     {
         $this->resetForm();
@@ -438,9 +529,12 @@ class EmployeeManager extends Component
         $this->suggestion_memb   = false;
         $this->lang              = 'tr';
         $this->salary_currency   = 'TRY';
+        $this->address_country   = 'TR';   // varsayılan ülke
+        $this->address_city      = '';
         $this->photoFile         = null;
         $this->activeTab         = 'tab-employment';
         $this->subDepartments    = collect();
+        $this->shift_id          = '';     // varsayılan atama yok
     }
 
     protected function loadDropdowns()
@@ -455,31 +549,38 @@ class EmployeeManager extends Component
         }
         $this->managers = $query->orderBy('first_name')->get();
 
-        // Ünvanlar
         $this->jobTitles = JobTitle::select('job_title_id', 'name', 'department_id')
             ->with('departmentRelation')
             ->where('is_active', 1)
             ->orderBy('name')
             ->get();
 
-        // Ana departmanlar (departments tablosundan)
         $this->departments = Department::where('is_active', true)
             ->orderBy('name')
             ->get();
 
-        // Seçili ana departmana göre alt departmanlar
         $this->loadSubDepartments($this->main_department_id);
     }
 
+    // ══════════════════════════════════════
+    // KAYIT
+    // ══════════════════════════════════════
+
     public function store()
     {
+        if (!$this->hasShifts) {
+            session()->flash('error', 'Sistemde tanımlı vardiya yok. Önce vardiya tanımlamalısınız.');
+            return;
+        }
+
         $validated = $this->validate();
 
         $validated['is_active'] = $validated['is_active'] ? 'active' : 'inactive';
         unset($validated['photoFile']);
 
+        // shift_id artık zorunlu — null'a çevirme listesinde değil
         foreach (['company_main_id', 'manager_id', 'reports_to_id', 'grade_id',
-                  'main_department_id', 'sub_department_id', 'job_title_id', 'shift_id',
+                  'main_department_id', 'sub_department_id', 'job_title_id',
                   'cost_center_id', 'education_status_id'] as $fk) {
             if (empty($validated[$fk])) {
                 $validated[$fk] = null;
@@ -536,8 +637,8 @@ class EmployeeManager extends Component
         $this->email                 = $emp->email;
         $this->phone_cell            = $emp->phone_cell;
         $this->adress                = $emp->adress;
+        $this->address_country       = $emp->address_country ?: 'TR';
         $this->address_city          = $emp->address_city;
-        $this->address_country       = $emp->address_country;
         $this->passport_no           = $emp->passport_no;
         $this->passport_expiry       = $emp->passport_expiry?->format('Y-m-d');
         $this->military_status       = $emp->military_status;
@@ -558,7 +659,7 @@ class EmployeeManager extends Component
         $this->time_attendace_id     = $emp->time_attendace_id;
         $this->cost_center_id        = $emp->cost_center_id;
 
-        $this->editMode = true;
+        $this->editMode  = true;
         $this->activeTab = 'tab-employment';
         $this->loadDropdowns();
         $this->modalOpen = true;
@@ -574,8 +675,8 @@ class EmployeeManager extends Component
         unset($validated['photoFile']);
 
         foreach (['company_main_id', 'manager_id', 'reports_to_id', 'grade_id',
-                'main_department_id', 'sub_department_id', 'job_title_id', 'shift_id',
-                'cost_center_id', 'education_status_id'] as $fk) {
+                  'main_department_id', 'sub_department_id', 'job_title_id',
+                  'cost_center_id', 'education_status_id'] as $fk) {
             if (empty($validated[$fk])) {
                 $validated[$fk] = null;
             }
@@ -586,6 +687,10 @@ class EmployeeManager extends Component
         $this->closeModal();
         session()->flash('message', 'Çalışan başarıyla güncellendi.');
     }
+
+    // ══════════════════════════════════════
+    // SİLME
+    // ══════════════════════════════════════
 
     public function confirmDelete($id)
     {
@@ -609,11 +714,13 @@ class EmployeeManager extends Component
         $this->deleteId         = null;
     }
 
-    // ── Şifre Sıfırlama ──
+    // ══════════════════════════════════════
+    // ŞİFRE SIFIRLAMA
+    // ══════════════════════════════════════
 
     public function confirmResetLink($id)
     {
-        $this->resetId       = $id;
+        $this->resetId         = $id;
         $this->confirmingReset = true;
     }
 
@@ -627,7 +734,6 @@ class EmployeeManager extends Component
     {
         $emp = Employee::findOrFail($this->resetId);
 
-        // ── Kendi hesabınız için kullanamazsınız ──
         if ($emp->id === auth()->id()) {
             $this->cancelResetLink();
 
@@ -661,16 +767,12 @@ class EmployeeManager extends Component
         session()->flash('message', $emp->first_name . ' ' . $emp->sur_name . ' için şifre sıfırlama linki gönderildi. Mevcut oturumları kapatıldı.');
     }
 
-    /**
-     * Şifre durumu — kayıtlı mı?
-     */
     public function hasPassword($id): bool
     {
         $emp = Employee::find($id);
 
         return $emp && !empty($emp->password);
     }
-
 
     public function toggleActive($id)
     {
@@ -681,26 +783,26 @@ class EmployeeManager extends Component
         $emp->save();
     }
 
+    // ══════════════════════════════════════
+    // RENDER
+    // ══════════════════════════════════════
+
     public function render()
     {
         $query = Employee::query();
 
-        // Arama
         if ($this->search) {
             $query->searchByName($this->search);
         }
 
-        // Durum
         if ($this->filterStatus !== '') {
             $query->where('is_active', $this->filterStatus);
         }
 
-        // Şirket
         if ($this->filterCompany) {
             $query->where('company_main_id', $this->filterCompany);
         }
 
-        // Görev yeri
         if ($this->filterDepartment) {
             $query->where('main_department_id', $this->filterDepartment);
         }

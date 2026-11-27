@@ -52,7 +52,7 @@ class LeaveTypeManagement extends Component
         'ti-beach'           => '🏖️ Plaj',
         'ti-plane'           => '✈️ Uçak',
         'ti-heart'           => '❤️ Kalp',
-        'ti-medical'         => '🏥 Hastane',
+        'ti-ambulance'       => '🏥 Hastane',
         'ti-stethoscope'     => '🩺 Stetoskop',
         'ti-mood-kid'        => '👶 Bebek',
         'ti-mood-sick'       => '🤒 Hasta',
