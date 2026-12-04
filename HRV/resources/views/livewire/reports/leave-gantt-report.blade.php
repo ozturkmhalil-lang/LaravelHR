@@ -31,7 +31,11 @@
                 <option value="pending">Sadece Bekleyen</option>
                 <option value="all">Tümü</option>
             </select>
-
+            <select class="form-select form-select-sm" style="width:auto;" wire:model.live="perPage">
+                <option value="10">10 / sayfa</option>
+                <option value="25">25 / sayfa</option>
+                <option value="50">50 / sayfa</option>
+            </select>
             {{-- Yakınlaştırma --}}
             <div class="btn-group" role="group">
                 <button type="button"
@@ -70,7 +74,6 @@
                     <i class="ti ti-file-type-pdf"></i> PDF
                 </button>
             </div>
-
             <div class="form-check form-switch d-flex align-items-center gap-2 ms-2">
                 <input class="form-check-input" type="checkbox"
                        wire:model.live="onlyWithLeaves" id="only_leaves">
@@ -78,12 +81,6 @@
                     Sadece izni olanlar
                 </label>
             </div>
-
-            <select class="form-select form-select-sm" style="width:auto;" wire:model.live="perPage">
-                <option value="10">10 / sayfa</option>
-                <option value="25">25 / sayfa</option>
-                <option value="50">50 / sayfa</option>
-            </select>
         </div>
     </div>
 
@@ -170,16 +167,13 @@
                                         </span>
                                         <small class="text-muted">{{ $row['employee']->employee_id }}</small>
                                     </div>
-                                    @if($row['totalDays'] > 0)
-                                        <span class="badge bg-primary-transparent text-primary ms-auto">{{ $row['totalDays'] }}g</span>
-                                    @endif
                                 </div>
                             </div>
 
                             {{-- Toplam Bakiye --}}
                             <div style="width:110px; min-width:110px; padding:6px; border-right:1px solid #dee2e6; text-align:center; display:flex; align-items:center; justify-content:center;">
                                 @if($bs)
-                                    <span class="badge bg-info-transparent text-info">{{ number_format($bs['total'], 1) }}</span>
+                                    <span class="badge bg-info-transparent text-info">{{ number_format($bs['total'], 0) }}</span>
                                 @else
                                     <span class="text-muted">—</span>
                                 @endif
@@ -199,8 +193,24 @@
                                         @endif
                                     @endforeach
                                 @endif
-
                                 @foreach($row['bars'] as $bar)
+                                    @php
+                                        $isHourly = ($bar['unit'] ?? 'day') === 'hour';
+                                        $label    = $isHourly
+                                            ? number_format($bar['duration'] ?? 0, 1) . 's'
+                                            : number_format($bar['duration'] ?? $bar['days'], 0) . 'g';
+                                        $unitText = $isHourly ? 'saat' : 'gün';
+
+                                        $radius = $bar['is_first'] && $bar['is_last']
+                                            ? '4px'
+                                            : ($bar['is_first'] ? '4px 0 0 4px' : ($bar['is_last'] ? '0 4px 4px 0' : '0'));
+
+                                        $tooltip = $bar['name']
+                                            . ' · ' . $bar['start'] . ' – ' . $bar['end']
+                                            . ' · ' . number_format($bar['duration'], 0) . ' ' . $unitText
+                                            . ($bar['status'] === 'pending' ? ' (bekliyor)' : '');
+                                    @endphp
+
                                     <div style="position:absolute;
                                                 left:{{ $bar['left'] }}px;
                                                 width:{{ $bar['width'] }}px;
@@ -208,26 +218,29 @@
                                                 height:28px;
                                                 background:{{ $bar['color'] }};
                                                 opacity:{{ $bar['status'] === 'pending' ? '0.45' : '0.9' }};
-                                                border-radius:4px;
+                                                border-radius:{{ $radius }};
                                                 cursor:pointer;
                                                 display:flex;
                                                 align-items:center;
-                                                padding:0 4px;
+                                                justify-content:center;
+                                                padding:0 3px;
                                                 overflow:hidden;"
-                                         title="{{ $bar['name'] }} · {{ $bar['start'] }}{{ $bar['end'] ? ' - ' . $bar['end'] : '' }} · {{ $bar['days'] }} gün{{ $bar['status'] === 'pending' ? ' (bekliyor)' : '' }}">
-                                        @if($bar['width'] > 40)
-                                            <small style="color:#fff; font-size:10px; white-space:nowrap;">
-                                                {{ $bar['days'] }}g
+                                        title="{{ $tooltip }}">
+
+                                        @if(!$isHourly && $bar['width'] >= 30)
+                                            <small style="color:#fff; font-size:10px; font-weight:600; white-space:nowrap; text-shadow:0 1px 2px rgba(0,0,0,.35);">
+                                                {{ $label }}
                                             </small>
                                         @endif
                                     </div>
                                 @endforeach
+
                             </div>
 
                             {{-- Kullanılan --}}
                             <div style="width:110px; min-width:110px; padding:6px; border-left:1px solid #dee2e6; text-align:center; display:flex; align-items:center; justify-content:center;">
                                 @if($bs && $bs['used'] > 0)
-                                    <span class="badge bg-warning-transparent text-warning">{{ number_format($bs['used'], 1) }}</span>
+                                    <span class="badge bg-warning-transparent text-warning">{{ number_format($bs['used'], 0) }}</span>
                                 @else
                                     <span class="text-muted">—</span>
                                 @endif
@@ -237,11 +250,11 @@
                             <div style="width:110px; min-width:110px; padding:6px; border-left:1px solid #dee2e6; text-align:center; display:flex; align-items:center; justify-content:center;">
                                 @if($bs)
                                     @if($bs['remaining'] < 0)
-                                        <span class="badge bg-danger-transparent text-danger">{{ number_format($bs['remaining'], 1) }}</span>
+                                        <span class="badge bg-danger-transparent text-danger">{{ number_format($bs['remaining'], 0) }}</span>
                                     @elseif($bs['remaining'] == 0)
                                         <span class="badge bg-secondary-transparent">0</span>
                                     @else
-                                        <span class="badge bg-success-transparent text-success">{{ number_format($bs['remaining'], 1) }}</span>
+                                        <span class="badge bg-success-transparent text-success">{{ number_format($bs['remaining'], 0) }}</span>
                                     @endif
                                 @else
                                     <span class="text-muted">—</span>

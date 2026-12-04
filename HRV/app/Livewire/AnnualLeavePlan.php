@@ -9,23 +9,41 @@ use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Carbon\Carbon;
+use App\Models\LeavePlanPeriod;
 
 class AnnualLeavePlan extends Component
 {
     use WithPagination;
 
     protected $paginationTheme = 'bootstrap';
-
+    public $noActivePeriod = false;
     public $year;
     public $filterDepartment = '';
+    public $onlyWithPlan = true;   // varsayılan: sadece plan girenler
     public $filterLeaveType = '';
     public $filterStatus = 'approved';   // approved | pending | all
     public $search = '';
     public $perPage = 25;
 
-    public function mount()
-    {
+
+    public function mount(): void {
+        $today = now()->toDateString();
+
+        $hasActive = LeavePlanPeriod::where('status', 'open')
+            ->whereDate('opens_at', '<=', $today)
+            ->whereDate('closes_at', '>=', $today)
+            ->exists();
+
+        if (!$hasActive) {
+            $this->noActivePeriod = true;
+            return;
+        }
         $this->year = (int) request()->query('year', now()->year);
+    }
+
+    public function updatedOnlyWithPlan(): void
+    {
+        $this->resetPage();
     }
 
     #[Computed]
@@ -85,6 +103,22 @@ class AnnualLeavePlan extends Component
 
         if ($this->filterDepartment) {
             $query->where('main_department_id', $this->filterDepartment);
+        }
+
+        // ══ SADECE PLAN GİRENLER ══
+        if ($this->onlyWithPlan) {
+            $periodId = LeavePlanPeriod::where('status', 'open')->value('id');
+
+            if ($periodId) {
+                $query->whereIn('id', function ($q) use ($periodId) {
+                    $q->select('employee_id')
+                    ->from('leave_plan_requests')
+                    ->where('period_id', $periodId);
+                });
+            } else {
+                // Aktif dönem yoksa kimse gösterme
+                $query->whereRaw('1 = 0');
+            }
         }
 
         return $query->orderBy('first_name')->orderBy('sur_name');
@@ -232,6 +266,10 @@ class AnnualLeavePlan extends Component
 
     public function render()
     {
+
+        if ($this->noActivePeriod) {
+            return view('livewire.annual-leave-plan-empty');
+        }
         return view('livewire.annual-leave-plan');
     }
 }

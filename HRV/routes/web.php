@@ -3,18 +3,14 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\EmployeeController;
-use App\Http\Controllers\LeaveTypeController;
 use App\Http\Controllers\HolidayController;
-use App\Http\Controllers\LeaveBalanceController;
 use App\Http\Controllers\LeavePdfController;
 use App\Http\Controllers\JobTitleController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\SubDepartmentController;
-use App\Http\Controllers\HrLeaveController;
 use App\Http\Controllers\ChecklistItemController;
 use App\Http\Controllers\EmployeeChecklistController;
 use App\Http\Controllers\MultiChecklistController;
-use App\Http\Controllers\LeavePlanController;
 use App\Http\Controllers\ReportController;
 use App\Livewire\Auth\Login;
 use App\Livewire\Auth\Register;
@@ -38,6 +34,17 @@ use App\Livewire\Auth\ChangePassword;
     // ══════════════════════════════════════
 Route::middleware('auth')->group(function () {
 
+    Route::view('/leaves', 'definitions.leaves')
+        ->name('leaves')
+        ->middleware('auth');
+
+    // routes/web.php
+    Route::redirect('/leaves-employee', '/leaves?tab=employee');
+    Route::redirect('/hr-leaves', '/leaves?tab=hr');
+    Route::redirect('/leave-balances', '/leaves?tab=rules&rules=balances');
+    Route::redirect('/leave-plan-periods', '/leaves?tab=rules&rules=periods');
+    Route::redirect('/annual-leave-plan', '/leaves?tab=plan-hr');
+    Route::redirect('/my-leave-plan', '/leaves?tab=my-plan');
     Route::get('/change-password', ChangePassword::class)->name('password.change');
 
     Route::post('/logout', function () {
@@ -57,20 +64,11 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/shifts', fn() => view('definitions.shifts'))->name('shifts');
 
-    // İK — Plan dönemleri
-    Route::get('/leave-plan-periods', [LeavePlanController::class, 'periods'])->name('leave-plan-periods');
-    // İK — Yıllık izin planı (matris görünüm)
-    Route::get('/annual-leave-plan', [LeavePlanController::class, 'annualPlan'])->name('annual-leave-plan');
-    // Çalışan — kendi planı
-    Route::get('/my-leave-plan', [LeavePlanController::class, 'myPlan'])->name('my-leave-plan');
-
     Route::get('/multi-checklist', [MultiChecklistController::class, 'index'])->name('multi-checklist');
 
     Route::get('/checklist-items', [ChecklistItemController::class, 'index'])->name('checklist-items');
 
     Route::get('/employee-checklist', [EmployeeChecklistController::class, 'index'])->name('employee-checklist');
-
-    Route::get('/hr-leaves', [HrLeaveController::class, 'index'])->name('hr-leaves');
 
     Route::get('/sub-departments', [SubDepartmentController::class, 'index'])->name('sub-departments');
 
@@ -81,16 +79,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/leave-pdf/{id}', [LeavePdfController::class, 'generatePdf'])->name('leave.pdf');
 
     Route::get('/leaves', function () {
-        return view('leaves');
+        return view('definitions.leaves');
     })->name('leaves');
 
-    Route::get('/leave-balances', [LeaveBalanceController::class, 'index'])->name('leave-balances');
-
     Route::get('/holidays', [HolidayController::class, 'index'])->name('holidays');
-
-    //Route::get('/holidays', function () {
-    //    return view('holidays');
-    //})->name('holidays');
 
     Route::get('/', function () {
         return view('index');
@@ -385,9 +377,7 @@ Route::middleware('auth')->group(function () {
         return view('daily-report');
     })->name('daily-report');
 
-    Route::get('/leave-types', [LeaveTypeController::class, 'index'])->name('leave-types');
-
-    Route::get('/dashboard', function () {
+     Route::get('/dashboard', function () {
         return view('dashboard');
     })->name('dashboard');
 
@@ -471,9 +461,6 @@ Route::middleware('auth')->group(function () {
         return view('employee-salary');
     })->name('employee-salary');
 
-    Route::get('/leaves-employee', function () {
-        return view('leaves-employee');
-    })->name('leaves-employee');
 
     Route::get('/employees', [EmployeeController::class, 'index'])->name('employees');
     Route::get('/employees/export/pdf', [EmployeeController::class, 'exportPdf'])->name('employees.export.pdf');
@@ -850,14 +837,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/leave-type', function () {
         return view('leave-type');
     })->name('leave-type');
-
-    //Route::get('/leaves', function () {
-    //    return view('leaves');
-    //})->name('leaves');
-
-    //Route::get('/leaves-employee', function () {
-    //    return view('leaves-employee');
-    //})->name('leaves-employee');
 
     Route::get('/localization-settings', function () {
         return view('localization-settings');

@@ -10,6 +10,7 @@ class LeaveBalanceService
 {
     /**
      * İzin talebi bakiyeyi aşıyor mu?
+     * Bakiye, cari yıl ve önceki tüm yılların toplamından hesaplanır.
      */
     public static function check(
         int $leaveTypeId,
@@ -31,14 +32,32 @@ class LeaveBalanceService
 
         $year = Carbon::parse($startDate)->year;
 
+        // ══════════════════════════════════════
+        // BAKİYE SORGUSU (cari yıl ve öncesi)
+        // ══════════════════════════════════════
+        $balanceQuery = LeaveBalance::where('employee_id', $employeeId)
+            ->where('leave_type_id', $leaveTypeId)
+            ->where('year', '<=', $year);
+
+        // Hiç bakiye kaydı yoksa engelle (sadece bakiyeden düşen türler)
+        if ($type->used_in_annual_leave && !(clone $balanceQuery)->exists()) {
+            return [
+                'ok' => false, 'requires_approval' => false,
+                'remaining' => 0, 'duration' => $duration,
+                'advance_days' => 0, 'max_advance' => 0,
+                'message' => $year . ' yılı için izin bakiyesi tanımlı değil. '
+                           . 'Önce yıl açılışı yapılmalı veya bakiye atanmalıdır.',
+            ];
+        }
+
+        // Kümülatif kalan
+        $remaining = (float) (clone $balanceQuery)->sum('remaining_balance');
+
+        // Avans ayarları cari yılın satırından okunur
         $balance = LeaveBalance::where('employee_id', $employeeId)
             ->where('leave_type_id', $leaveTypeId)
             ->where('year', $year)
             ->first();
-
-        $remaining = $balance
-            ? (float) $balance->remaining_balance
-            : (float) ($type->default_balance ?? 0);
 
         // Bakiye yeterli
         if ($remaining >= $duration) {
@@ -53,12 +72,11 @@ class LeaveBalanceService
         $advanceDays = round($duration - $remaining, 2);
         $unitLabel   = $type->unit === 'hour' ? 'saat' : 'gün';
 
-        // ── Kişi bazlı avans ayarı ──
+        // ── Avans ayarı: kişi bazlı, yoksa tür varsayılanı ──
         $allowAdvance = $balance ? (bool) $balance->allow_advance : false;
         $maxAdvance   = $balance ? (float) $balance->max_advance_days : 0;
 
-        // Kişide tanımlı değilse tür varsayılanına bak
-        if (!$allowAdvance && $type->allow_advance) {
+        if (!$allowAdvance && ($type->allow_advance ?? false)) {
             $allowAdvance = true;
             $maxAdvance   = (float) ($type->max_advance_days ?? 0);
         }

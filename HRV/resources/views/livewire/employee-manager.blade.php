@@ -931,6 +931,14 @@
                                     @error('cost_center_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
 
+                                 <div class="col-md-6 mb-3">
+                                    <label class="form-label">İzin Kuralı</label>
+                                    <input type="text" class="form-control bg-light" readonly
+                                        value="{{ $this->selectedEmployee?->leaveRule?->name ?? 'Genel Kural (varsayılan)' }}">
+                                    <small class="text-muted">
+                                        İzin Kuralları → Çalışanlara Ata'dan yönetilir
+                                    </small>
+                                </div>
                             </div>
                             @endif
                                                         {{-- ══════════════════════════════════════════════ --}}

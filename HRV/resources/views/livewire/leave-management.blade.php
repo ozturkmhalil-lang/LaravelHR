@@ -202,21 +202,26 @@
                                 <td>
                                     @if($leave->approver)
                                         <div class="d-flex align-items-center file-name-icon">
-                                            <a href="javascript:void(0);" class="avatar avatar-md border avatar-rounded">
+                                            <a href="javascript:void(0);" class="avatar avatar-md border avatar-rounded overflow-hidden">
                                                 @if($leave->approver->photo)
-                                                    <img src="{{ asset('storage/' . $leave->approver->photo) }}" class="img-fluid" alt="img">
+                                                    <img src="{{ asset('storage/' . $leave->approver->photo) }}" alt="img">
                                                 @else
-                                                    <img src="{{ asset('build/img/users/user-34.jpg') }}" class="img-fluid" alt="img">
+                                                    <img src="{{ asset('build/img/users/user-34.jpg') }}" alt="img">
                                                 @endif
                                             </a>
                                             <div class="ms-2">
-                                                <h6 class="fw-medium"><a href="javascript:void(0);">{{ $leave->approver->first_name ?? '' }} {{ $leave->approver->sur_name ?? '' }}</a></h6>
+                                                <h6 class="fw-medium">
+                                                    <a href="javascript:void(0);">
+                                                        {{ $leave->approver->first_name ?? '' }} {{ $leave->approver->sur_name ?? '' }}
+                                                    </a>
+                                                </h6>
                                                 <span class="fs-12 fw-normal">Manager</span>
                                             </div>
                                         </div>
                                     @else
                                         <span class="text-muted">—</span>
                                     @endif
+
                                 </td>
                                 <td>
                                     @if($leave->end_date)

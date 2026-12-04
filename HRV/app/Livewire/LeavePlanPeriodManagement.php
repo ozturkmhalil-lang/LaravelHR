@@ -10,6 +10,7 @@ use App\Mail\LeavePlanPeriodOpened;
 use Livewire\Component;
 use Livewire\Attributes\Computed;
 use Illuminate\Support\Facades\Mail;
+use App\Livewire\LeaveHub;
 
 class LeavePlanPeriodManagement extends Component
 {
@@ -72,7 +73,7 @@ class LeavePlanPeriodManagement extends Component
     #[Computed]
     public function mustPlanEmployees()
     {
-        $threshold = 20;   // gün — parametrik yapılabilir
+        $threshold = 1;   // gün — parametrik yapılabilir
 
         return LeaveBalance::with('employee')
             ->where('year', now()->year)
@@ -183,6 +184,7 @@ class LeavePlanPeriodManagement extends Component
             session()->flash('message', 'Plan dönemi oluşturuldu.');
         }
 
+        $this->dispatch('plan-period-changed');
         $this->closeModal();
     }
 
@@ -196,6 +198,10 @@ class LeavePlanPeriodManagement extends Component
         if (!$period) return;
 
         $period->update(['status' => 'open']);
+        $period->save();
+
+        $this->dispatch('plan-period-changed');   // ← ekle
+        session()->flash('message', 'Plan dönemi açıldı.');
 
         // Tüm aktif çalışanlara mail
         $employees = Employee::where('is_active', 'active')
@@ -209,15 +215,20 @@ class LeavePlanPeriodManagement extends Component
         session()->flash('message', 'Dönem açıldı ve ' . $employees->count() . ' çalışana bildirim gönderildi.');
     }
 
-    public function closePeriod($id)
+    public function closePeriod($id): void
     {
         $period = LeavePlanPeriod::find($id);
         if (!$period) return;
 
-        $period->update(['status' => 'closed']);
+        $period->status = 'closed';
+        $period->save();
 
-        session()->flash('message', 'Dönem kapatıldı.');
+        // ══ EVENT ══
+        $this->dispatch('plan-period-changed')->to(LeaveHub::class);
+
+        session()->flash('message', 'Plan dönemi kapatıldı.');
     }
+
 
     public function reopenPeriod($id)
     {
@@ -225,6 +236,8 @@ class LeavePlanPeriodManagement extends Component
         if (!$period) return;
 
         $period->update(['status' => 'open']);
+
+        $this->dispatch('plan-period-changed')->to(LeaveHub::class);   // ← ekle
 
         session()->flash('message', 'Dönem yeniden açıldı.');
     }
@@ -259,6 +272,8 @@ class LeavePlanPeriodManagement extends Component
 
         $this->deleteModalOpen = false;
         $this->deleteId = null;
+
+        $this->dispatch('plan-period-changed')->to(LeaveHub::class);   // ← ekle
 
         session()->flash('message', 'Plan dönemi silindi.');
     }

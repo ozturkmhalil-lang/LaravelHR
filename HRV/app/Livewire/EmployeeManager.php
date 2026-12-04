@@ -12,6 +12,7 @@ use App\Models\Department;
 use App\Models\SubDepartment;
 use App\Models\JobTitle;
 use App\Models\Shift;
+use App\Models\LeaveRule;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\DB;
@@ -72,6 +73,7 @@ class EmployeeManager extends Component
     public $reports_to_id;
     public $collar_id = 'white';
     public $shift_id;
+    public $leave_rule_id = '';        // ← TEK TANIM
     public $hired_on;
     public $is_active = true;
     public $probation_end_date;
@@ -95,7 +97,7 @@ class EmployeeManager extends Component
     public $phone_cell;
     public $adress;
     public $address_city;
-    public $address_country = 'TR';   // varsayılan Türkiye
+    public $address_country = 'TR';
     public $passport_no;
     public $passport_expiry;
     public $military_status;
@@ -150,16 +152,22 @@ class EmployeeManager extends Component
         return config("locations.cities.{$this->address_country}", []);
     }
 
+    #[Computed]
+    public function leaveRules()
+    {
+        return LeaveRule::where('is_active', 1)->orderBy('name')->get();
+    }
+
     public function updatedAddressCountry(): void
     {
-        $this->address_city = '';   // ülke değişince şehri sıfırla
+        $this->address_city = '';
     }
 
     public function updatedAddressCity(): void
-{
-    $this->address_city = $this->normalizeCity($this->address_city);
-    $this->resetValidation('address_city');
-}
+    {
+        $this->address_city = $this->normalizeCity($this->address_city);
+        $this->resetValidation('address_city');
+    }
 
     private function normalizeCity(?string $value): string
     {
@@ -171,18 +179,14 @@ class EmployeeManager extends Component
 
         $cities = config("locations.cities.{$this->address_country}", []);
 
-        // Liste varsa: doğru yazımı bul
         foreach ($cities as $city) {
             if (mb_strtolower($city, 'UTF-8') === mb_strtolower($value, 'UTF-8')) {
                 return $city;
             }
         }
 
-        // Liste yoksa veya eşleşme bulunamadıysa: başlık formatı
         return mb_convert_case($value, MB_CASE_TITLE, 'UTF-8');
     }
-
-
 
     // ══════════════════════════════════════
     // ŞİFRE İŞLEMLERİ
@@ -259,6 +263,7 @@ class EmployeeManager extends Component
             'reports_to_id'         => 'nullable|integer',
             'collar_id'             => 'required|in:white,blue,no_collar',
             'shift_id'              => 'required|exists:shifts,id',
+            'leave_rule_id'         => 'nullable|exists:leave_rules,id',
             'hired_on'              => 'required|date',
             'is_active'             => 'boolean',
             'probation_end_date'    => 'nullable|date',
@@ -284,18 +289,16 @@ class EmployeeManager extends Component
             'phone_cell'            => 'nullable|string|max:50',
             'adress'                => 'nullable|string|max:500',
             'address_country'       => ['required', Rule::in(array_keys(config('locations.countries', [])))],
-            'address_city' => [
+            'address_city'          => [
                 'nullable',
                 function ($attribute, $value, $fail) {
                     $allowed = config("locations.cities.{$this->address_country}", []);
 
-                    // Liste tanımlıysa: listeden seçim zorunlu
                     if (!empty($allowed) && !in_array($value, $allowed, true)) {
                         $fail('Lütfen listeden bir şehir seçin.');
                         return;
                     }
 
-                    // Liste yoksa: serbest yazım, sadece uzunluk kontrolü
                     if (empty($allowed) && mb_strlen((string) $value) > 100) {
                         $fail('Şehir adı en fazla 100 karakter olabilir.');
                     }
@@ -341,6 +344,7 @@ class EmployeeManager extends Component
         'lang.in'                   => 'Geçersiz dil.',
         'shift_id.required'         => 'Vardiya seçimi zorunludur.',
         'shift_id.exists'           => 'Seçilen vardiya geçersiz.',
+        'leave_rule_id.exists'      => 'Seçilen izin kuralı geçersiz.',
         'address_country.required'  => 'Ülke seçimi zorunludur.',
         'address_country.in'        => 'Lütfen listeden bir ülke seçin.',
         'address_city.in'           => 'Lütfen listeden bir şehir seçin.',
@@ -504,7 +508,7 @@ class EmployeeManager extends Component
             'first_name', 'middle_name', 'sur_name',
             'company_main_id', 'main_department_id', 'sub_department_id', 'job_title_id',
             'employment_type', 'contract_type', 'manager_id', 'grade_id', 'reports_to_id',
-            'collar_id', 'shift_id', 'hired_on', 'is_active',
+            'collar_id', 'shift_id', 'leave_rule_id', 'hired_on', 'is_active',
             'probation_end_date', 'termination_date', 'termination_reason',
             // Sekme 2
             'identity_no', 'social_security_no', 'gender', 'birth_date', 'birth_place',
@@ -529,12 +533,13 @@ class EmployeeManager extends Component
         $this->suggestion_memb   = false;
         $this->lang              = 'tr';
         $this->salary_currency   = 'TRY';
-        $this->address_country   = 'TR';   // varsayılan ülke
+        $this->address_country   = 'TR';
         $this->address_city      = '';
         $this->photoFile         = null;
         $this->activeTab         = 'tab-employment';
         $this->subDepartments    = collect();
-        $this->shift_id          = '';     // varsayılan atama yok
+        $this->shift_id          = '';
+        $this->leave_rule_id     = '';
     }
 
     protected function loadDropdowns()
@@ -578,10 +583,9 @@ class EmployeeManager extends Component
         $validated['is_active'] = $validated['is_active'] ? 'active' : 'inactive';
         unset($validated['photoFile']);
 
-        // shift_id artık zorunlu — null'a çevirme listesinde değil
         foreach (['company_main_id', 'manager_id', 'reports_to_id', 'grade_id',
                   'main_department_id', 'sub_department_id', 'job_title_id',
-                  'cost_center_id', 'education_status_id'] as $fk) {
+                  'cost_center_id', 'education_status_id', 'leave_rule_id'] as $fk) {
             if (empty($validated[$fk])) {
                 $validated[$fk] = null;
             }
@@ -615,6 +619,7 @@ class EmployeeManager extends Component
         $this->reports_to_id         = $emp->reports_to_id;
         $this->collar_id             = $emp->collar_id ?? 'white';
         $this->shift_id              = $emp->shift_id;
+        $this->leave_rule_id         = $emp->leave_rule_id ?? '';
         $this->hired_on              = $emp->hired_on?->format('Y-m-d');
         $this->is_active             = $emp->getRawOriginal('is_active') === 'active';
         $this->probation_end_date    = $emp->probation_end_date?->format('Y-m-d');
@@ -676,7 +681,7 @@ class EmployeeManager extends Component
 
         foreach (['company_main_id', 'manager_id', 'reports_to_id', 'grade_id',
                   'main_department_id', 'sub_department_id', 'job_title_id',
-                  'cost_center_id', 'education_status_id'] as $fk) {
+                  'cost_center_id', 'education_status_id', 'leave_rule_id'] as $fk) {
             if (empty($validated[$fk])) {
                 $validated[$fk] = null;
             }
@@ -764,7 +769,7 @@ class EmployeeManager extends Component
 
         $this->cancelResetLink();
 
-        session()->flash('message', $emp->first_name . ' ' . $emp->sur_name . ' için şifre sıfırlama linki gönderildi. Mevcut oturumları kapatıldı.');
+        session()->flash('message', $emp->first_name . ' ' . $emp->sur_name . ' için şifre sıfırlama linki gönderildi. Mevcut oturumlar kapatıldı.');
     }
 
     public function hasPassword($id): bool

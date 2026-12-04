@@ -33,20 +33,20 @@ class LeaveBalance extends Model
         'employee_id',
         'leave_type_id',
         'year',
-        'total_balance',
+        'entitlement_days',
         'used_balance',
-        'remaining_balance',
         'allow_advance',
         'max_advance_days',
     ];
 
     protected $casts = [
-        'year'             => 'integer',
-        'total_balance'    => 'float',
-        'used_balance'     => 'float',
-        'remaining_balance'=> 'float',
-        'allow_advance'    => 'boolean',
-        'max_advance_days' => 'integer',
+        'year'              => 'integer',
+        'entitlement_days'  => 'float',
+        'total_balance'     => 'float',
+        'used_balance'      => 'float',
+        'remaining_balance' => 'float',
+        'allow_advance'     => 'boolean',
+        'max_advance_days'  => 'integer',
     ];
 
     public function employee(): BelongsTo
@@ -65,8 +65,7 @@ class LeaveBalance extends Model
     public function deduct(float $amount): void
     {
         $this->used_balance += $amount;
-        $this->remaining_balance = $this->total_balance - $this->used_balance;
-        $this->save();
+        $this->save();   // remaining_balance DB'de otomatik
     }
 
     /**
@@ -75,7 +74,6 @@ class LeaveBalance extends Model
     public function refund(float $amount): void
     {
         $this->used_balance = max(0, $this->used_balance - $amount);
-        $this->remaining_balance = $this->total_balance - $this->used_balance;
         $this->save();
     }
 }

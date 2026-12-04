@@ -94,6 +94,13 @@
     <div class="card">
         <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
             <h5 class="mb-0">{{ $year }} Yılı İzin Planı</h5>
+            <div class="form-check form-switch d-flex align-items-center gap-2">
+                <input class="form-check-input" type="checkbox"
+                    wire:model.live="onlyWithPlan" id="only_plan">
+                <label class="form-check-label fs-13" for="only_plan">
+                    Sadece plan girenler
+                </label>
+            </div>
             <div class="d-flex align-items-center gap-2">
                 <small class="text-muted">
                     {{ $this->employeesPaginated->total() }} çalışan
@@ -108,6 +115,20 @@
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
+                {{-- ══ BOŞ DURUM ══ --}}
+                @if($this->employeesPaginated->isEmpty())
+                    <div class="alert alert-info">
+                        <i class="ti ti-info-circle"></i>
+                        @if($onlyWithPlan)
+                            Bu dönem için henüz plan girişi yapılmamış.
+                            <a href="javascript:void(0);" wire:click="$set('onlyWithPlan', false)" class="alert-link">
+                                Tüm çalışanları göster
+                            </a>
+                        @else
+                            Çalışan bulunamadı.
+                        @endif
+                    </div>
+                @endif
                 <table class="table table-bordered align-middle mb-0" style="min-width: max-content;">
                     <thead class="thead-light">
                         <tr>

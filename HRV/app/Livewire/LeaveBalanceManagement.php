@@ -8,6 +8,9 @@ use App\Models\Employee;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
+use App\Services\LeaveAccrualService;
+use App\Models\LeaveRule;
+
 
 class LeaveBalanceManagement extends Component
 {
@@ -22,13 +25,23 @@ class LeaveBalanceManagement extends Component
     public $filterLeaveType = '';
     public $filterYear = '';
     public $filterDepartment = '';
-
+    public $entitlement_days = 0;
     // --- Sıralama ---
     public $sortField = 'year';
     public $sortDirection = 'desc';
+    // Toplu atama
+    public $bulkEntitlementDays = '';
+    public $accrualModalOpen = false;
+    public $accrualDepartment = '';
+    public $accrualRuleId = '';
+    public $accrualLeaveTypeId = '';
+    public $accrualPreview = [];
+    public $accrualTotal = 0;
+    public $accrualPreviewed = false;
 
     protected array $sortable = [
-        'employee_id', 'year', 'total_balance', 'used_balance', 'remaining_balance',
+        'employee_id', 'year', 'entitlement_days',
+        'used_balance', 'remaining_balance',
     ];
 
     // --- Modal ---
@@ -41,7 +54,6 @@ class LeaveBalanceManagement extends Component
     public $employee_id = '';
     public $leave_type_id = '';
     public $year = '';
-    public $total_balance = '';
     public $used_balance = 0;
     public $remaining_balance = 0;
 
@@ -64,30 +76,116 @@ class LeaveBalanceManagement extends Component
     // --- Silme ---
     public $deleteId = null;
 
+    public function openAccrualModal(): void
+    {
+        $this->accrualDepartment  = '';
+        $this->accrualRuleId      = '';
+        $this->accrualLeaveTypeId = '';
+        $this->accrualPreview     = [];
+        $this->accrualTotal       = 0;
+        $this->accrualPreviewed   = false;   // ← ekle
+        $this->accrualModalOpen   = true;
+    }
+
+    public function closeAccrualModal(): void
+    {
+        $this->accrualModalOpen = false;
+        $this->accrualPreview   = [];
+        $this->accrualTotal     = 0;
+        $this->accrualPreviewed = false;
+    }
+
+    public function previewAccrual(): void
+    {
+        $rows = LeaveAccrualService::pendingList([
+            'department'    => $this->accrualDepartment,
+            'rule_id'       => $this->accrualRuleId,
+            'leave_type_id' => $this->accrualLeaveTypeId,
+        ]);
+
+        $this->accrualTotal     = count($rows);
+        $this->accrualPreviewed = true;   // ← ekle
+
+        $this->accrualPreview = collect($rows)
+            ->take(100)
+            ->map(fn($r) => [
+                'employee'    => trim($r['employee']->first_name . ' ' . $r['employee']->sur_name),
+                'employee_no' => $r['employee']->employee_id,
+                'type'        => $r['leave_type']->name,
+                'period'      => $r['period_start']->format('d.m.Y'),
+                'days'        => $r['days'],
+            ])
+            ->toArray();
+    }
+
+    public function applyAccrual(): void
+    {
+        // Filtreleri yeniden uygula (tam liste)
+        $rows = LeaveAccrualService::pendingList([
+            'department'    => $this->accrualDepartment,
+            'rule_id'       => $this->accrualRuleId,
+            'leave_type_id' => $this->accrualLeaveTypeId,
+        ]);
+
+        if (empty($rows)) {
+            session()->flash('error', 'Tahakkuk edilecek kayıt bulunamadı.');
+            return;
+        }
+
+        $result = LeaveAccrualService::accrue($rows, 'manual', auth()->id());
+
+        $this->accrualModalOpen = false;
+        $this->accrualPreview   = [];
+        $this->accrualTotal     = 0;
+
+        session()->flash('message',
+            "Tahakkuk tamamlandı: {$result['created']} oluşturuldu, "
+            . "{$result['updated']} güncellendi, {$result['skipped']} atlandı.");
+    }
+
+
     protected function rules(): array
     {
         return [
-            'employee_id'      => 'required|exists:employees,id',
-            'leave_type_id'    => 'required|exists:leave_types,leave_type_id',
-            'year'             => 'required|integer|min:2020|max:2100',
-            'total_balance'    => 'required|numeric|min:0',
-            'allow_advance'    => 'boolean',
-            'max_advance_days' => 'nullable|integer|min:0|max:365',
+            'employee_id'        => 'required|exists:employees,id',
+            'leave_type_id'      => 'required|exists:leave_types,leave_type_id',
+            'year'               => 'required|integer|min:2020|max:2100',
+            'entitlement_days'   => 'required|numeric|min:0',
+            'allow_advance'      => 'boolean',
+            'max_advance_days'   => 'nullable|integer|min:0|max:365',
         ];
     }
 
     protected function messages()
     {
         return [
-            'employee_id.required'    => 'Çalışan seçimi zorunludur.',
-            'leave_type_id.required'  => 'İzin türü seçimi zorunludur.',
-            'year.required'           => 'Yıl zorunludur.',
-            'year.integer'            => 'Yıl geçerli bir sayı olmalıdır.',
-            'total_balance.required'  => 'Toplam bakiye zorunludur.',
-            'total_balance.numeric'   => 'Toplam bakiye sayısal olmalıdır.',
-            'total_balance.min'       => 'Toplam bakiye 0 veya daha büyük olmalıdır.',
+            'entitlement_days.required' => 'Yıllık hakediş zorunludur.',
+            'entitlement_days.numeric'  => 'Yıllık hakediş sayısal olmalıdır.',
+            'entitlement_days.min'      => 'Yıllık hakediş 0 veya daha büyük olmalıdır.',
         ];
     }
+
+    public function updatedAccrualRuleId(): void
+    {
+        $this->accrualPreview   = [];
+        $this->accrualTotal     = 0;
+        $this->accrualPreviewed = false;
+    }
+
+    public function updatedAccrualLeaveTypeId(): void
+    {
+        $this->accrualPreview   = [];
+        $this->accrualTotal     = 0;
+        $this->accrualPreviewed = false;
+    }
+
+    public function updatedAccrualDepartment(): void
+    {
+        $this->accrualPreview   = [];
+        $this->accrualTotal     = 0;
+        $this->accrualPreviewed = false;
+    }
+
 
     // ══════════════════════════════════════
     // ÇALIŞAN ARAMA
@@ -117,6 +215,21 @@ class LeaveBalanceManagement extends Component
             ->orderBy('sur_name')
             ->limit(25)
             ->get();
+    }
+
+    #[Computed]
+    public function accrualRules()
+    {
+        return LeaveRule::where('is_active', 1)->orderBy('name')->get();
+    }
+
+    // Computed: Son tahakkuk tarihi
+    #[Computed]
+    public function lastAccrualAt()
+    {
+        $last = \App\Models\LeaveAccrualLog::max('created_at');
+
+        return $last ? \Carbon\Carbon::parse($last) : null;
     }
 
     public function selectEmployee($id): void
@@ -164,6 +277,10 @@ class LeaveBalanceManagement extends Component
         return preg_replace($pattern, '<mark class="p-0 bg-warning-subtle">$1</mark>', e($text)) ?? e($text);
     }
 
+        /**
+     * Verilen yıl için devir bekleniyor mu?
+     * Önceki yılda kalan bakiye var + bu yılda devir uygulanmamış → true
+     */
     private function applyTerm($query, string $term, array $columns)
     {
         $term = trim($term);
@@ -247,9 +364,28 @@ class LeaveBalanceManagement extends Component
     }
 
     #[Computed]
+    public function totalAvailable(): float
+    {
+        return (float) $this->filteredQuery()->sum('remaining_balance');
+    }
+    public function sortByField($field): void
+    {
+        if (!in_array($field, $this->sortable, true)) {
+            return;
+        }
+
+        if ($this->sortField === $field) {
+            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
+        } else {
+            $this->sortField = $field;
+            $this->sortDirection = 'asc';
+        }
+    }
+
+    #[Computed]
     public function totalAssigned(): float
     {
-        return (float) $this->filteredQuery()->sum('total_balance');
+        return (float) $this->filteredQuery()->sum('entitlement_days');
     }
 
     #[Computed]
@@ -264,19 +400,6 @@ class LeaveBalanceManagement extends Component
         return (float) $this->filteredQuery()->sum('remaining_balance');
     }
 
-    public function sortByField($field): void
-    {
-        if (!in_array($field, $this->sortable, true)) {
-            return;
-        }
-
-        if ($this->sortField === $field) {
-            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
-        } else {
-            $this->sortField = $field;
-            $this->sortDirection = 'asc';
-        }
-    }
 
     public function updatedSearch(): void            { $this->resetPage(); }
     public function updatedFilterLeaveType(): void   { $this->resetPage(); }
@@ -312,14 +435,14 @@ class LeaveBalanceManagement extends Component
 
     public function resetForm(): void
     {
-        $this->reset([
-            'balance_id', 'employee_id', 'leave_type_id', 'year',
-            'total_balance', 'used_balance', 'remaining_balance',
-            'allow_advance', 'max_advance_days', 'employeeSearch', 'employeeSelected',
-        ]);
+            $this->reset([
+                'balance_id', 'employee_id', 'leave_type_id', 'year',
+                'entitlement_days', 'used_balance',
+                'allow_advance', 'max_advance_days', 'employeeSearch', 'employeeSelected',
+            ]);
         $this->year = date('Y');
+        $this->entitlement_days = 0;
         $this->used_balance = 0;
-        $this->remaining_balance = 0;
         $this->allow_advance = false;
         $this->max_advance_days = 0;
     }
@@ -344,7 +467,6 @@ class LeaveBalanceManagement extends Component
         $validated['max_advance_days'] = $this->allow_advance ? (int) ($this->max_advance_days ?: 0) : 0;
 
         LeaveBalance::create($validated);
-
         $this->closeModal();
         session()->flash('message', 'İzin bakiyesi başarıyla eklendi.');
     }
@@ -353,15 +475,14 @@ class LeaveBalanceManagement extends Component
     {
         $balance = LeaveBalance::findOrFail($id);
 
-        $this->balance_id = $id;
-        $this->employee_id = $balance->employee_id;
-        $this->leave_type_id = $balance->leave_type_id;
-        $this->year = $balance->year;
-        $this->total_balance = $balance->total_balance;
-        $this->used_balance = $balance->used_balance;
-        $this->remaining_balance = $balance->remaining_balance;
-        $this->allow_advance = (bool) ($balance->allow_advance ?? false);
-        $this->max_advance_days = (int) ($balance->max_advance_days ?? 0);
+        $this->balance_id        = $id;
+        $this->employee_id       = $balance->employee_id;
+        $this->leave_type_id     = $balance->leave_type_id;
+        $this->year              = $balance->year;
+        $this->entitlement_days  = $balance->entitlement_days;
+        $this->used_balance      = $balance->used_balance;
+        $this->allow_advance     = (bool) ($balance->allow_advance ?? false);
+        $this->max_advance_days  = (int) ($balance->max_advance_days ?? 0);
 
         $this->employeeSearch = $balance->employee
             ? trim($balance->employee->first_name . ' ' . $balance->employee->sur_name)
@@ -378,12 +499,10 @@ class LeaveBalanceManagement extends Component
         $validated = $this->validate();
 
         $balance = LeaveBalance::findOrFail($this->balance_id);
-
         // Kullanılan elle değiştirilemez
         $validated['used_balance'] = $balance->used_balance;
         $validated['allow_advance'] = (bool) $this->allow_advance;
         $validated['max_advance_days'] = $this->allow_advance ? (int) ($this->max_advance_days ?: 0) : 0;
-
         $balance->update($validated);
 
         $this->closeModal();
@@ -426,9 +545,8 @@ class LeaveBalanceManagement extends Component
     public function openBulkModal(): void
     {
         $this->reset([
-            'bulkLeaveTypeId', 'bulkYear', 'bulkTotalBalance',
-            'bulkEmployeeIds', 'bulkSelectAll', 'bulkSearch',
-            'bulkPage', 'bulkPerPage', 'bulkFilterDepartment',
+            'bulkLeaveTypeId', 'bulkYear', 'bulkEmployeeIds', 'bulkSelectAll', 'bulkSearch',
+            'bulkPage', 'bulkPerPage', 'bulkFilterDepartment', 'bulkEntitlementDays',
         ]);
         $this->bulkYear = date('Y');
         $this->bulkPerPage = 15;
@@ -439,29 +557,28 @@ class LeaveBalanceManagement extends Component
     {
         $this->bulkModalOpen = false;
         $this->reset([
-            'bulkLeaveTypeId', 'bulkYear', 'bulkTotalBalance',
-            'bulkEmployeeIds', 'bulkSelectAll', 'bulkSearch',
-            'bulkPage', 'bulkFilterDepartment',
+            'bulkLeaveTypeId', 'bulkYear', 'bulkEmployeeIds', 'bulkSelectAll', 'bulkSearch',
+            'bulkPage', 'bulkPerPage', 'bulkFilterDepartment', 'bulkEntitlementDays',
         ]);
         $this->resetValidation();
     }
 
     private function getBulkEmployeesQuery()
     {
-        return Employee::query()
-            ->when($this->bulkSearch, function ($q) {
-                $q->where(function ($q) {
-                    $term = trim($this->bulkSearch);
-                    $q->where('first_name', 'like', "%{$term}%")
-                      ->orWhere('sur_name', 'like', "%{$term}%")
-                      ->orWhere('employee_id', 'like', "%{$term}%")
-                      ->orWhere('identity_no', 'like', "%{$term}%");
-                });
-            })
+        $term = trim($this->bulkSearch);
+
+        $query = Employee::query();
+
+        if (mb_strlen($term) >= 2) {
+            $this->applyTerm($query, $term, ['first_name', 'sur_name', 'employee_id', 'identity_no']);
+        }
+
+        return $query
             ->when($this->bulkFilterDepartment, fn($q) => $q->where('main_department_id', $this->bulkFilterDepartment))
             ->orderBy('first_name')
             ->orderBy('sur_name');
     }
+
 
     public function getBulkEmployeesPaginated(): array
     {
@@ -541,39 +658,42 @@ class LeaveBalanceManagement extends Component
     public function bulkAssign(): void
     {
         $this->validate([
-            'bulkLeaveTypeId'  => 'required|exists:leave_types,leave_type_id',
-            'bulkYear'         => 'required|integer|min:2020|max:2100',
-            'bulkTotalBalance' => 'required|numeric|min:0',
-            'bulkEmployeeIds'  => 'required|array|min:1',
+            'bulkLeaveTypeId'     => 'required|exists:leave_types,leave_type_id',
+            'bulkYear'            => 'required|integer|min:2020|max:2100',
+            'bulkEntitlementDays' => 'required|numeric|min:0',
+            'bulkEmployeeIds'     => 'required|array|min:1',
         ], [
-            'bulkLeaveTypeId.required'  => 'İzin türü seçimi zorunludur.',
-            'bulkYear.required'         => 'Yıl zorunludur.',
-            'bulkTotalBalance.required' => 'Toplam bakiye zorunludur.',
-            'bulkEmployeeIds.required'  => 'En az bir çalışan seçmelisiniz.',
+            'bulkLeaveTypeId.required'     => 'İzin türü seçimi zorunludur.',
+            'bulkYear.required'            => 'Yıl zorunludur.',
+            'bulkEntitlementDays.required' => 'Yıllık hakediş zorunludur.',
+            'bulkEmployeeIds.required'     => 'En az bir çalışan seçmelisiniz.',
         ]);
 
         $created = 0;
-        $skipped = 0;
+        $updated = 0;
 
         foreach ($this->bulkEmployeeIds as $empId) {
-            $exists = LeaveBalance::where('employee_id', $empId)
+            $existing = LeaveBalance::where('employee_id', $empId)
                 ->where('leave_type_id', $this->bulkLeaveTypeId)
                 ->where('year', $this->bulkYear)
-                ->exists();
+                ->first();
 
-            if ($exists) {
-                $skipped++;
+            if ($existing) {
+                // Devir korunur, sadece hakediş güncellenir
+                $existing->entitlement_days = $this->bulkEntitlementDays;
+                $existing->save();
+                $updated++;
                 continue;
             }
 
             LeaveBalance::create([
-                'employee_id'      => $empId,
-                'leave_type_id'    => $this->bulkLeaveTypeId,
-                'year'             => $this->bulkYear,
-                'total_balance'    => $this->bulkTotalBalance,
-                'used_balance'     => 0,
-                'allow_advance'    => false,
-                'max_advance_days' => 0,
+                'employee_id'       => $empId,
+                'leave_type_id'     => $this->bulkLeaveTypeId,
+                'year'              => $this->bulkYear,
+                'entitlement_days'  => $this->bulkEntitlementDays,
+                'used_balance'      => 0,
+                'allow_advance'     => false,
+                'max_advance_days'  => 0,
             ]);
 
             $created++;
@@ -581,11 +701,9 @@ class LeaveBalanceManagement extends Component
 
         $this->closeBulkModal();
 
-        $msg = "{$created} çalışana bakiye atandı.";
-        if ($skipped > 0) {
-            $msg .= " {$skipped} kayıt zaten mevcut olduğu için atlandı.";
-        }
-
-        session()->flash('message', $msg);
+        session()->flash('message',
+            "{$created} yeni kayıt oluşturuldu, {$updated} kayıt güncellendi.");
     }
+
+
 }

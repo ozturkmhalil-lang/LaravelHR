@@ -39,6 +39,11 @@ class LeaveApproval extends Component
 
     protected $listeners = ['refresh' => '$refresh'];
 
+    public function mount(): void
+    {
+        $this->autoApproveExpired();
+    }
+
     public function render()
     {
         $query = Leave::with(['employee', 'leaveType', 'approver']);
@@ -63,6 +68,46 @@ class LeaveApproval extends Component
         return view('livewire.leave-approval', [
             'leaves' => $query->paginate(10),
         ]);
+    }
+
+    /**
+     * Süresi dolan bekleyen talepleri otomatik onayla
+     */
+    private function autoApproveExpired(): void
+    {
+        $expired = Leave::where('status', 'pending')
+            ->whereHas('leaveType', function ($q) {
+                $q->where('requires_approval', true)
+                  ->whereNotNull('auto_approve_after_days')
+                  ->where('auto_approve_after_days', '>', 0);
+            })
+            ->get()
+            ->filter(function ($leave) {
+                $days = (int) $leave->leaveType->auto_approve_after_days;
+
+                return $leave->created_at->copy()->addDays($days)->isPast();
+            });
+
+        foreach ($expired as $leave) {
+            $check = LeaveBalanceService::check(
+                $leave->leave_type_id,
+                $leave->employee_id,
+                $leave->start_date->format('Y-m-d'),
+                (float) $leave->duration,
+                $leave->leave_id
+            );
+
+            if (!$check['ok']) {
+                continue;   // bakiye yetersiz → manuel onaya bırak
+            }
+
+            $leave->status      = 'approved';
+            $leave->approved_at = now();
+            $leave->approved_by = null;   // sistem onayı
+            $leave->save();
+
+            $this->deductBalance($leave);
+        }
     }
 
     public function sortByField($field)
@@ -109,7 +154,6 @@ class LeaveApproval extends Component
      */
     public function confirmApprove($id)
     {
-        // Detay modalı açıksa kapat
         $this->modalOpen = false;
 
         $leave = Leave::with('employee')->find($id);
@@ -123,21 +167,20 @@ class LeaveApproval extends Component
             $leave->leave_id
         );
 
-        // Bakiye yetersiz ve avans kapalı / limit aşıldı → engelle
         if (!$check['ok']) {
             session()->flash('error', $check['message']);
             return;
         }
 
-        $this->confirmLeaveName = trim(($leave->employee->first_name ?? '') . ' ' . ($leave->employee->sur_name ?? ''));
+        $this->confirmLeaveName = trim(
+            ($leave->employee->first_name ?? '') . ' ' . ($leave->employee->sur_name ?? '')
+        );
 
-        // Avans onayı gerekiyor ama çalışan onay vermemiş → engelle
         if ($check['requires_approval'] && !$leave->advance_approved) {
             session()->flash('error', 'Bu izin bakiyeyi eksiye düşürüyor ancak çalışan avans onayı vermemiş.');
             return;
         }
 
-        // Normal onay modalı
         $this->confirmAction    = 'approve';
         $this->confirmLeaveId   = $id;
         $this->rejectionReason  = '';
@@ -146,7 +189,6 @@ class LeaveApproval extends Component
 
     public function confirmReject($id)
     {
-        // Detay modalı açıksa kapat
         $this->modalOpen = false;
 
         $leave = Leave::with('employee')->find($id);
@@ -185,19 +227,19 @@ class LeaveApproval extends Component
         }
 
         $this->confirmModalOpen = false;
-        $this->confirmAction = null;
-        $this->confirmLeaveId = null;
+        $this->confirmAction    = null;
+        $this->confirmLeaveId   = null;
         $this->confirmLeaveName = '';
-        $this->rejectionReason = '';
+        $this->rejectionReason  = '';
     }
 
     public function closeConfirmModal()
     {
         $this->confirmModalOpen = false;
-        $this->confirmAction = null;
-        $this->confirmLeaveId = null;
+        $this->confirmAction    = null;
+        $this->confirmLeaveId   = null;
         $this->confirmLeaveName = '';
-        $this->rejectionReason = '';
+        $this->rejectionReason  = '';
         $this->resetValidation();
     }
 
@@ -217,7 +259,6 @@ class LeaveApproval extends Component
         $leave->approved_by      = auth()->id();
         $leave->approved_at      = now();
         $leave->rejection_reason = null;
-
         $leave->save();
 
         $this->deductBalance($leave);
@@ -243,10 +284,12 @@ class LeaveApproval extends Component
         session()->flash('message', 'İzin reddedildi.');
     }
 
+    // ══════════════════════════════════════
+    // BAKİYE İŞLEMLERİ (generated column uyumlu)
+    // ══════════════════════════════════════
+
     private function deductBalance(Leave $leave): void
     {
-        $type = LeaveType::find($leave->leave_type_id);
-
         $balance = LeaveBalance::firstOrCreate(
             [
                 'employee_id'   => $leave->employee_id,
@@ -254,13 +297,15 @@ class LeaveApproval extends Component
                 'year'          => Carbon::parse($leave->start_date)->year,
             ],
             [
-                'total_balance'     => $type->default_balance ?? 0,
-                'used_balance'      => 0,
-                'remaining_balance' => $type->default_balance ?? 0,
+                'entitlement_days' => 0,
+                'used_balance'     => 0,
             ]
         );
 
-        $balance->deduct($leave->duration);
+        $balance->used_balance = round(
+            (float) $balance->used_balance + (float) $leave->duration, 2
+        );
+        $balance->save();
     }
 
     private function refundBalance(Leave $leave): void
@@ -270,9 +315,13 @@ class LeaveApproval extends Component
             ->where('year', Carbon::parse($leave->start_date)->year)
             ->first();
 
-        if ($balance) {
-            $balance->refund($leave->duration);
-        }
+        if (!$balance) return;
+
+        $balance->used_balance = max(
+            0,
+            round((float) $balance->used_balance - (float) $leave->duration, 2)
+        );
+        $balance->save();
     }
 
     public function updatingSearch()          { $this->resetPage(); }

@@ -1,0 +1,51 @@
+K9#mP2$vL8@q
+https://www.youtube.com/watch?v=S0UmvMqgoLU&list=PL-y-K58fQnoqGsmh_wS9if90rR3O3RkOl&index=15
+izin paremetrelerini incele takvimde görünsün görünmesi özelliği vb var
+
+Yılık izin özlük bilgisi vb için veri ajtar excel şablonu alanı oluştur
+Kişisel mail e ek olarak iş maili tanımla
+Kullanıcılara dvaet göbderilebilir üye kaydını yapması vb için
+Persobel kartına toplu işkrmler adıbda abilhi rkleme özellipi koyabilirsin örnepin vardiya eklrme gibi
+kan grubu ekle, ayakakbı, pantolon, tshirt, sosyal medya hesapları ekle
+izin modülü
+Eksi bakiye talebe göremi açılsın yoksa otomatik mi?
+
+dosyalar sekmesi oluştur ve evrakları oraya yükle. 
+nasıl upload edeceksin?
+checklist ekranında yükleme yapılsın mı?
+
+Leave Type * yeni izin ekle modal da combobox da kaç gün izni kaldığı görünsün
+Yerine bakacak kişi belirlenebilir opsiyonel alan olarak İzinde göreve başlama günü bitiş günü ve saat aralığı da yazılabilir (kişiye bildirim vb de gidebilir)
+
+Yeni izin alırken otomatik gelen İzin gününü yetki verdiğin kişi değiştirebilir (Paremetrik yapılsın)
+yarım gün izin girebilme özelliği eklenesin mi? nasıl yönetilsin
+decimal izin için decimal göster me ayarı eklensin mi? gereksiz bir özellik mi olur?
+
+kişiye özel belli bir tarih aralığında izin ekleyerek kullanmazsan yanar özelliği eklenebilir Ör doğum günü izni
+
+yıllık izin düzenleme (HR) ekranında kilitleme özelliği var bunu onunla bağlarız. GEçmiş bakiye vb değiştirilmemeli
+* Analitik Raporlama: Kullanılmayan izin bakiyeleri, departman bazlı izin oranları ve onay süreleri gibi metriklerin dışa aktarılabilir raporlarla sunulması.
+* İzinlerin takvim görünümüne alınması, Ekip ve Şirket Takvimi: Aynı ekipten aynı anda izne çıkacak kişi sayısını gösteren çakışma uyarıları ve ortak ekip/şirket izin takvimi.
+• Dinamik Onay Mekanizmaları: Departman, lokasyon veya izin türüne göre değişen onay zincirleri, onaylayıcı yokluğunda vekalet atama ve otomatik hatırlatma bildirimleri.
+Onay Akışı (Workflow) Kuralları: Departman, unvan veya izin gün sayısına göre çok kademeli (1. Yönetici -> 2. Direktör -> İK) onay matrisi.
+• İzin Formu Geçerliliği: İş mahkemelerinde ispat yükümlülüğü işverendedir. Sistem üzerinden onaylanan izinlerin KEP, E-İmza veya OTP (SMS doğrulama) ile kayıt altına alınması hukuki güvence sağlar. avans izin talebini kişi nasıl yapacak? yazılı dilekçe mi almak lazım? izinlerde ıslak imzalı belge almadan dijital imza nasıl yapılır?
+• Belge Yükleme: Rapor veya mazeret belgelerinin talep aşamasında sisteme eklenebilmesi ve arşivlenmesi.
+* Bordro ve Puantaj Entegrasyonu: Onaylanan ve kullanılan izinlerin puantaj kartlarına ve bordroya otomatik aktarılması; ücretsiz izin veya rapor kesintilerinin doğru yansıması
+* Programa KVVK metni eklenebilir (metin içeriği parametrik olarak vt de tutulabilir)
+* Yıllık izin planını yöneticisi de görebilmeli sadece kendi departmanını, İK tamamını görebilir (yetkilendirme sonrası yapılabilir)
+* identity no vt ye hashlenerek mi kayıt olsun?
+- profil sayfasında ya da ayarlarında şifre değiştir alanı eklenmeli doğrulamalı mail vb
+
+TESTLER
+* Çalışma Takvimi ve Vardiya Eşleştirme: Cumartesi gününün iş günü sayılıp sayılmaması veya vardiyalı çalışanların hafta tatili günlerinin hariç tutulması.
+* izin yıllık planlama sayfası: İzin planı komple test edilmeli. Kullanıcı girişi yapıldıktan sonra özellikle izin talebi ekleme butonu ile kime talep ekleniyor düzeltilmeli. Sonrasında onay düzeni incelenmeli.
+
+
+tarayıcı ya da sekme kapanınca logout olmalı
+Yetkilendirme (hibrit: kişi başlı ve pozisyon bazlı)
+Yabancı dil desteği
+
+Yetkilendirme alanları
+Çalışan No * değiştirme belli kullanıcılara atanabilir
+Şifre alanı
+devir yapılırken n kişi seçmek mantıklı mı? şu an için iptal

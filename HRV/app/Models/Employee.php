@@ -169,7 +169,13 @@ class Employee extends Authenticatable
         'last_login_at',
         'created_by',
         'updated_by',
+        'leave_rule_id',   // ← ekle
     ];
+
+    public function leaveRule()
+    {
+        return $this->belongsTo(LeaveRule::class, 'leave_rule_id', 'id');
+    }
 
     protected $hidden = [
         'password',

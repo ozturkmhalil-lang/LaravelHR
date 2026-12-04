@@ -5,11 +5,12 @@ namespace App\Livewire\Reports;
 use App\Models\Employee;
 use App\Models\Leave;
 use App\Models\LeaveType;
+use App\Models\LeaveBalance;
+use App\Services\WorkingDayService;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Carbon\Carbon;
-use App\Models\LeaveBalance;
 
 class LeaveGanttReport extends Component
 {
@@ -32,67 +33,139 @@ class LeaveGanttReport extends Component
         $this->year = (int) request()->query('year', now()->year);
     }
 
+    // ══════════════════════════════════════
+    // BAKİYE ÖZETİ
+    // ══════════════════════════════════════
+
+    /**
+     * Çalışan bazlı bakiye özeti
+     *   total     → seçili yıl ve öncesi hakediş − önceki yıl kullanımları
+     *   used      → seçili yılda kullanılan
+     *   remaining → total − used
+     */
+    #[Computed]
+    public function balanceSummary()
+    {
+        $employees = collect($this->employeesPaginated->items());
+
+        if ($employees->isEmpty()) {
+            return collect();
+        }
+
+        // Yıllık izin hesabına dahil tek tür
+        $annualTypeId = LeaveType::where('used_in_annual_leave', 1)->value('leave_type_id');
+
+        if (!$annualTypeId) {
+            return collect();
+        }
+
+        $ids = $employees->pluck('id')->all();
+
+        // Seçili yıl ve öncesi: toplam hakediş + toplam kullanım
+        $totals = LeaveBalance::whereIn('employee_id', $ids)
+            ->where('leave_type_id', $annualTypeId)
+            ->where('year', '<=', $this->year)
+            ->selectRaw('employee_id, SUM(entitlement_days) as entitlement, SUM(used_balance) as used')
+            ->groupBy('employee_id')
+            ->get()
+            ->keyBy('employee_id');
+
+        // Seçili yılda kullanılan
+        $usedThisYear = LeaveBalance::whereIn('employee_id', $ids)
+            ->where('leave_type_id', $annualTypeId)
+            ->where('year', $this->year)
+            ->pluck('used_balance', 'employee_id');
+
+        return $employees->mapWithKeys(function ($emp) use ($totals, $usedThisYear) {
+            $row = $totals[$emp->id] ?? null;
+
+            $entitlement = (float) ($row->entitlement ?? 0);
+            $usedTotal   = (float) ($row->used ?? 0);
+            $thisYear    = (float) ($usedThisYear[$emp->id] ?? 0);
+
+            $usedBefore = $usedTotal - $thisYear;
+            $opening    = $entitlement - $usedBefore;
+            $remaining  = $opening - $thisYear;
+
+            return [$emp->id => [
+                'total'     => round($opening, 1),
+                'used'      => round($thisYear, 1),
+                'remaining' => round($remaining, 1),
+            ]];
+        });
+    }
+
+    // ══════════════════════════════════════
+    // BAR OLUŞTURMA (ay sınırlarında böler)
+    // ══════════════════════════════════════
+
+    /**
+     * Bir izni ay sınırlarında bölerek bar dizisi üretir.
+     * Kasım sonu → Aralık başı geçişlerinde her ay kendi gün sayısını gösterir.
+     */
+    private function buildBarsForLeave(Leave $leave, Employee $employee, Carbon $rangeStart, Carbon $rangeEnd): array
+    {
+        $leaveStart = Carbon::parse($leave->start_date);
+        $leaveEnd   = $leave->end_date ? Carbon::parse($leave->end_date) : $leaveStart->copy();
+
+        $visStart = $leaveStart->copy()->max($rangeStart);
+        $visEnd   = $leaveEnd->copy()->min($rangeEnd);
+
+        if ($visStart->gt($visEnd)) {
+            return [];
+        }
+
+        $bars    = [];
+        $cursor  = $visStart->copy();
+        $isFirst = true;
+
+        while ($cursor->lte($visEnd)) {
+            $monthEnd = $cursor->copy()->endOfMonth();
+            $segEnd   = $monthEnd->lt($visEnd) ? $monthEnd->copy() : $visEnd->copy();
+
+            $offset = (int) round($rangeStart->diffInDays($cursor));
+            $length = (int) round($cursor->diffInDays($segEnd)) + 1;
+
+            // Bu segmentteki iş günü sayısı
+            $segDays = WorkingDayService::countForLeaveType(
+                $employee,
+                $leave->leaveType,
+                $cursor->copy(),
+                $segEnd->copy()
+            );
+
+            $bars[] = [
+                'id'       => $leave->leave_id . '-' . $cursor->format('Ym'),
+                'name'     => $leave->leaveType->name ?? 'İzin',
+                'color'    => $leave->leaveType->color ?? '#4A6CF7',
+                'status'   => $leave->status,
+                'left'     => $offset * $this->dayWidth,
+                'width'    => max($length * $this->dayWidth, 3),
+                'start'    => $cursor->format('d.m.Y'),
+                'end'      => $segEnd->format('d.m.Y'),
+                'days'     => $length,
+                'duration' => $segDays,
+                'unit'     => $leave->leaveType->unit ?? 'day',
+                'is_first' => $isFirst,
+                'is_last'  => $segEnd->equalTo($visEnd),
+            ];
+
+            $isFirst = false;
+            $cursor  = $segEnd->copy()->addDay();
+        }
+
+        return $bars;
+    }
+
+    // ══════════════════════════════════════
+    // YARDIMCI COMPUTED'LAR
+    // ══════════════════════════════════════
+
     #[Computed]
     public function years()
     {
         return range(now()->year - 2, now()->year + 1);
     }
-
-    /**
- * Çalışan bazlı bakiye özeti
- *   total     → seçili yıl ve öncesi tanımlı bakiye − önceki yıl kullanımları
- *   used      → seçili yılda kullanılan
- *   remaining → total − used
- */
-#[Computed]
-public function balanceSummary()
-{
-    $employees = collect($this->employeesPaginated->items());
-
-    if ($employees->isEmpty()) {
-        return collect();
-    }
-
-    $ids = $employees->pluck('id');
-
-    // Seçili yıl ve öncesi tanımlı bakiyeler
-    $totals = LeaveBalance::whereIn('employee_id', $ids)
-        ->where('year', '<=', $this->year)
-        ->selectRaw('employee_id, SUM(total_balance) as total')
-        ->groupBy('employee_id')
-        ->pluck('total', 'employee_id');
-
-    // Önceki yıllarda kullanılan
-    $usedBefore = Leave::whereIn('employee_id', $ids)
-        ->where('status', 'approved')
-        ->whereYear('start_date', '<', $this->year)
-        ->selectRaw('employee_id, SUM(duration) as used')
-        ->groupBy('employee_id')
-        ->pluck('used', 'employee_id');
-
-    // Seçili yılda kullanılan
-    $usedThisYear = Leave::whereIn('employee_id', $ids)
-        ->where('status', 'approved')
-        ->whereYear('start_date', $this->year)
-        ->selectRaw('employee_id, SUM(duration) as used')
-        ->groupBy('employee_id')
-        ->pluck('used', 'employee_id');
-
-    return $employees->mapWithKeys(function ($emp) use ($totals, $usedBefore, $usedThisYear) {
-        $total    = (float) ($totals[$emp->id] ?? 0);
-        $before   = (float) ($usedBefore[$emp->id] ?? 0);
-        $thisYear = (float) ($usedThisYear[$emp->id] ?? 0);
-
-        $opening = $total - $before;
-
-        return [$emp->id => [
-            'total'     => round($opening, 1),
-            'used'      => round($thisYear, 1),
-            'remaining' => round($opening - $thisYear, 1),
-        ]];
-    });
-}
-
 
     #[Computed]
     public function months()
@@ -262,10 +335,16 @@ public function balanceSummary()
 
         return $headers;
     }
+
+    // ══════════════════════════════════════
+    // ÇALIŞAN SORGUSU
+    // ══════════════════════════════════════
+
     private function employeeQuery()
     {
         $query = Employee::query()
-            ->select('id', 'first_name', 'sur_name', 'employee_id', 'main_department_id', 'photo')
+            ->select('id', 'first_name', 'sur_name', 'employee_id', 'main_department_id', 'photo', 'shift_id')
+            ->with('shift')
             ->where(function ($q) {
                 $q->where('is_active', 'active')
                   ->orWhereNull('is_active');
@@ -274,7 +353,6 @@ public function balanceSummary()
         if ($this->search) {
             $query->searchByName($this->search);
         }
-
 
         if ($this->filterDepartment) {
             $query->where('main_department_id', $this->filterDepartment);
@@ -316,6 +394,10 @@ public function balanceSummary()
         return $this->employeeQuery()->paginate($this->perPage);
     }
 
+    // ══════════════════════════════════════
+    // SATIRLAR
+    // ══════════════════════════════════════
+
     #[Computed]
     public function rows()
     {
@@ -356,32 +438,10 @@ public function balanceSummary()
             $totalDays = 0;
 
             foreach ($leaves->get($emp->id, collect()) as $leave) {
-                $start = Carbon::parse($leave->start_date)->startOfDay();
-                $end   = $leave->end_date
-                            ? Carbon::parse($leave->end_date)->startOfDay()
-                            : $start->copy();
-
-                if ($start->lt($rangeStart)) $start = $rangeStart->copy();
-                if ($end->gt($rangeEnd))     $end   = $rangeEnd->copy();
-
-                if ($start->gt($end)) continue;
-
-                $offset = (int) round($rangeStart->diffInDays($start));
-                $length = (int) round($start->diffInDays($end)) + 1;
-
-                $bars[] = [
-                    'id'     => $leave->leave_id,
-                    'name'   => $leave->leaveType->name ?? 'İzin',
-                    'color'  => $leave->leaveType->color ?? '#4A6CF7',
-                    'status' => $leave->status,
-                    'left'   => $offset * $this->dayWidth,
-                    'width'  => max($length * $this->dayWidth, 3),
-                    'start'  => Carbon::parse($leave->start_date)->format('d.m.Y'),
-                    'end'    => $leave->end_date ? Carbon::parse($leave->end_date)->format('d.m.Y') : null,
-                    'days'   => $length,
-                ];
-
-                $totalDays += $length;
+                foreach ($this->buildBarsForLeave($leave, $emp, $rangeStart, $rangeEnd) as $bar) {
+                    $bars[] = $bar;
+                    $totalDays += $bar['days'];
+                }
             }
 
             return [
@@ -403,6 +463,10 @@ public function balanceSummary()
             'avg_days'   => $rows->count() > 0 ? round($rows->sum('totalDays') / $rows->count(), 1) : 0,
         ];
     }
+
+    // ══════════════════════════════════════
+    // OLAYLAR
+    // ══════════════════════════════════════
 
     public function updatedZoom()
     {
@@ -433,6 +497,10 @@ public function balanceSummary()
     public function updatingYear()             { $this->resetPage(); }
     public function updatingPerPage()          { $this->resetPage(); }
 
+    // ══════════════════════════════════════
+    // EXPORT
+    // ══════════════════════════════════════
+
     public function exportExcel()
     {
         $rows     = $this->rows;
@@ -456,7 +524,7 @@ public function balanceSummary()
                         $bar['name'],
                         $bar['start'],
                         $bar['end'] ?? $bar['start'],
-                        $bar['days'],
+                        $bar['duration'],
                         $bar['status'] === 'approved' ? 'Onaylı' : 'Bekliyor',
                     ], ';');
                 }

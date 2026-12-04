@@ -198,8 +198,7 @@
 							</a>
 							<ul>
 								<li class="submenu submenu-two">
-									<a href="javascript:void(0);"
-										class="{{ Request::is('leave-types')}}">Tanımlar<span
+									<a href="javascript:void(0);">Tanımlar<span
 											class="menu-arrow inside-submenu"></span></a>
                                         <ul>
                                             <li><a href="{{ url('job-titles') }}"
@@ -219,21 +218,6 @@
                                             </li>
                                         </ul>
                                 </li>
-                                <li class="submenu submenu-two">
-									<a href="javascript:void(0);"
-										class="{{ Request::is('leave-types', 'holidays', 'leave-balances', 'leave-settings-advance') ? 'active subdrop' : '' }}">İzin<span class="menu-arrow inside-submenu"></span></a>
-									<ul>
-										<li><a href="{{ url('leave-types') }}"
-												class="{{ Request::is('leave-types') ? 'active' : '' }}">İzin Tipleri</a>
-										</li>
-										<li><a href="{{ url('leave-balances') }}"
-												class="{{ Request::is('leave-balances') ? 'active' : '' }}">İzin Bakiyeleri</a>
-										</li>
-                                        <li><a href="{{ url('leave-plan-periods') }}"
-                                                class="{{ Request::is('leave-plan-periods') ? 'active' : '' }}">İzin Planı Dönemleri</a>
-                                        </li>
-									</ul>
-								</li>
                             	<li class="submenu submenu-two">
                                     <li><a href="{{ url('checklist-items') }}"
                                             class="{{ Request::is('checklist-items') ? 'active' : '' }}">Kontrol Listeleri</a>
@@ -281,65 +265,74 @@
 							</ul>
 						</li>
                         <li class="submenu">
-							<a href="javascript:void(0);"
-								class="{{ Request::is('leaves', 'leaves-employee', 'leave-settings', 'attendance-admin', 'attendance-employee', 'timesheets', 'schedule-timing', 'overtime', 'holiday-calendar', 'shift-swap-requests', 'work-from-home') ? 'active subdrop' : '' }}">
-								<i class="ti ti-file-time"></i><span>Attendance</span>
-								<span class="menu-arrow"></span>
-							</a>
-							<ul>
-								<li class="submenu submenu-two">
-									<a href="javascript:void(0);"
-										class="{{ Request::is('leaves', 'leaves-employee', 'leave-settings') ? 'active subdrop' : '' }}">Leaves<span
-											class="menu-arrow inside-submenu"></span></a>
-									<ul>
-										<li><a href="{{url('leaves')}}"
-												class="{{ Request::is('leaves') ? 'active' : '' }}">Leaves (Admin)</a>
-										</li>
-										<li><a href="{{url('leaves-employee')}}"
-												class="{{ Request::is('leaves-employee') ? 'active' : '' }}">Leaves
-												(Employee)</a></li>
-                                        <li><a href="{{ url('hr-leaves') }}"
-                                                class="{{ Request::is('hr-leaves') ? 'active' : '' }}">Leaves (HR)</a>
-                                        </li>
-										<li><a href="{{ url('annual-leave-plan') }}"
-												class="{{ Request::is('annual-leave-plan') ? 'active' : '' }}">Yıllık İzin Planı (HR)</a>
-										</li>
-                                        <li><a href="{{ url('my-leave-plan') }}"
-                                                class="{{ Request::is('my-leave-plan') ? 'active' : '' }}">İzin Planım</a>
-                                        </li>
-										<li><a href="{{url('leave-settings')}}"
-												class="{{ Request::is('leave-settings') ? 'active' : '' }}">Leave
-												Settings</a></li>
-									</ul>
-								</li>
-								<li><a href="{{url('attendance-admin')}}"
-										class="{{ Request::is('attendance-admin') ? 'active' : '' }}">Attendance
-										(Admin)</a></li>
-								<li><a href="{{url('attendance-employee')}}"
-										class="{{ Request::is('attendance-employee') ? 'active' : '' }}">Attendance
-										(Employee)</a></li>
-								<li><a href="{{url('timesheets')}}"
-										class="{{ Request::is('timesheets') ? 'active' : '' }}">Timesheets</a></li>
-								<li><a href="{{url('schedule-timing')}}"
-										class="{{ Request::is('schedule-timing') ? 'active' : '' }}">Shift &
-										Schedule</a></li>
-								<li><a href="{{url('shift-swap-requests')}}"
-										class="{{ Request::is('shift-swap-requests') ? 'active' : '' }}">Shift Swap
-										Requests <span
-											class="badge badge-danger fs-10 fw-medium text-white p-1">New</span></a>
-								</li>
-								<li><a href="{{url('overtime')}}"
-										class="{{ Request::is('overtime') ? 'active' : '' }}">Overtime</a></li>
-								<li><a href="{{url('holiday-calendar')}}"
-										class="{{ Request::is('holiday-calendar') ? 'active' : '' }}">Holiday Calendar
-										<span class="badge badge-danger fs-10 fw-medium text-white p-1">New</span></a>
-								</li>
-								<li><a href="{{url('work-from-home')}}"
-										class="{{ Request::is('work-from-home') ? 'active' : '' }}">WFH Management <span
-											class="badge badge-danger fs-10 fw-medium text-white p-1">New</span></a>
-								</li>
-							</ul>
-						</li>
+                            <a href="javascript:void(0);"
+                                class="{{ Request::is('leaves', 'attendance-admin', 'attendance-employee', 'timesheets', 'schedule-timing', 'overtime', 'holiday-calendar', 'shift-swap-requests', 'work-from-home') ? 'active subdrop' : '' }}">
+                                <i class="ti ti-file-time"></i><span>Attendance</span>
+                                <span class="menu-arrow"></span>
+                            </a>
+                            <ul>
+                                {{-- ══════════ LEAVES (tek giriş, sekmeler içeride) ══════════ --}}
+                                <li>
+                                    <a href="{{ route('leaves') }}"
+                                    class="{{ Request::is('leaves') ? 'active' : '' }}">
+                                        Leaves
+                                    </a>
+                                </li>
+
+                                {{-- ══════════ DİĞER ATTENDANCE ══════════ --}}
+                                <li>
+                                    <a href="{{ url('attendance-admin') }}"
+                                    class="{{ Request::is('attendance-admin') ? 'active' : '' }}">
+                                        Attendance (Admin)
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ url('attendance-employee') }}"
+                                    class="{{ Request::is('attendance-employee') ? 'active' : '' }}">
+                                        Attendance (Employee)
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ url('timesheets') }}"
+                                    class="{{ Request::is('timesheets') ? 'active' : '' }}">
+                                        Timesheets
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ url('schedule-timing') }}"
+                                    class="{{ Request::is('schedule-timing') ? 'active' : '' }}">
+                                        Shift & Schedule
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ url('shift-swap-requests') }}"
+                                    class="{{ Request::is('shift-swap-requests') ? 'active' : '' }}">
+                                        Shift Swap Requests
+                                        <span class="badge badge-danger fs-10 fw-medium text-white p-1">New</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ url('overtime') }}"
+                                    class="{{ Request::is('overtime') ? 'active' : '' }}">
+                                        Overtime
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ url('holiday-calendar') }}"
+                                    class="{{ Request::is('holiday-calendar') ? 'active' : '' }}">
+                                        Holiday Calendar
+                                        <span class="badge badge-danger fs-10 fw-medium text-white p-1">New</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ url('work-from-home') }}"
+                                    class="{{ Request::is('work-from-home') ? 'active' : '' }}">
+                                        WFH Management
+                                        <span class="badge badge-danger fs-10 fw-medium text-white p-1">New</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </li>
 						<li class="submenu">
 							<a href="javascript:void(0);"
 								class="{{ Request::is('expenses-report', 'invoice-report', 'payment-report', 'project-report', 'task-report', 'user-report', 'employee-report', 'payslip-report', 'attendance-report', 'leave-report', 'daily-report') ? 'active subdrop' : '' }}">

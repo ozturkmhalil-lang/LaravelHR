@@ -61,9 +61,8 @@
             </div>
             <div class="d-flex align-items-center gap-2 flex-grow-1 flex-wrap">
                 <div class="flex-grow-1" style="min-width:200px;">
-                    <input type="text" class="form-control"
-                           placeholder="Çalışan adı veya TC no ara..."
-                           wire:model.live.debounce.300ms="search">
+                    <input type="text" class="form-control" placeholder="Ad Soyad veya çalışan no ara..."
+                        wire:model.live.debounce.300ms="search">
                 </div>
                 <select class="form-select" style="width:auto;" wire:model.live="filterLeaveType">
                     <option value="">Tüm İzin Türleri</option>
@@ -86,6 +85,9 @@
                 <button type="button" class="btn btn-outline-primary" wire:click="openBulkModal">
                     <i class="ti ti-users-plus"></i> Toplu Ata
                 </button>
+                <button title="Son tahakkuk: {{ $this->lastAccrualAt?->diffForHumans() }}" type="button" class="btn btn-outline-success" wire:click="openAccrualModal">
+                    <i class="ti ti-calendar-stats"></i> Manuel Tahakkuk
+                </button>
                 <button type="button" class="btn btn-primary" wire:click="openModal">
                     <i class="ti ti-plus"></i> Yeni Bakiye
                 </button>
@@ -104,15 +106,15 @@
                                 @endif
                             </th>
                             <th>İzin Türü</th>
-                            <th style="cursor:pointer; width:90px;" wire:click="sortByField('year')">
+                            <th style="cursor:pointer; width:80px;" wire:click="sortByField('year')">
                                 Yıl
                                 @if($sortField === 'year')
                                     <i class="ti ti-caret-{{ $sortDirection === 'asc' ? 'up' : 'down' }}"></i>
                                 @endif
                             </th>
-                            <th style="cursor:pointer; width:110px;" wire:click="sortByField('total_balance')">
-                                Toplam
-                                @if($sortField === 'total_balance')
+                            <th style="cursor:pointer; width:100px;" wire:click="sortByField('entitlement_days')">
+                                Hakediş
+                                @if($sortField === 'entitlement_days')
                                     <i class="ti ti-caret-{{ $sortDirection === 'asc' ? 'up' : 'down' }}"></i>
                                 @endif
                             </th>
@@ -122,14 +124,14 @@
                                     <i class="ti ti-caret-{{ $sortDirection === 'asc' ? 'up' : 'down' }}"></i>
                                 @endif
                             </th>
-                            <th style="cursor:pointer; width:110px;" wire:click="sortByField('remaining_balance')">
+                            <th style="cursor:pointer; width:100px;" wire:click="sortByField('remaining_balance')">
                                 Kalan
                                 @if($sortField === 'remaining_balance')
                                     <i class="ti ti-caret-{{ $sortDirection === 'asc' ? 'up' : 'down' }}"></i>
                                 @endif
                             </th>
-                            <th style="width:100px;" class="text-center">Avans</th>
-                            <th style="width:100px;"></th>
+                            <th style="width:90px;" class="text-center">Avans</th>
+                            <th style="width:90px;"></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -154,26 +156,33 @@
                                 </td>
                                 <td>{{ $balance->leaveType->name ?? '—' }}</td>
                                 <td><span class="badge bg-light text-dark">{{ $balance->year }}</span></td>
-                                <td>{{ number_format($balance->total_balance, 1) }}</td>
-                                <td>{{ number_format($balance->used_balance, 1) }}</td>
+
+                                {{-- HAKEDİŞ --}}
+                                <td>{{ number_format($balance->entitlement_days, 0) }}</td>
+
+                                {{-- KULLANILAN --}}
+                                <td>{{ number_format($balance->used_balance, 0) }}</td>
+
+                                {{-- KALAN --}}
                                 <td>
                                     @if($balance->remaining_balance < 0)
                                         <span class="badge bg-danger-transparent text-danger">
-                                            {{ number_format($balance->remaining_balance, 1) }}
+                                            {{ number_format($balance->remaining_balance, 0) }}
                                         </span>
                                     @elseif($balance->remaining_balance == 0)
                                         <span class="badge bg-warning-transparent text-warning">0</span>
                                     @else
                                         <span class="badge bg-success-transparent text-success">
-                                            {{ number_format($balance->remaining_balance, 1) }}
+                                            {{ number_format($balance->remaining_balance, 0) }}
                                         </span>
                                     @endif
                                 </td>
+
                                 <td class="text-center">
                                     <div class="form-check form-switch d-inline-flex justify-content-center">
                                         <input class="form-check-input" type="checkbox"
-                                               wire:click="toggleAdvance({{ $balance->balance_id }})"
-                                               {{ $balance->allow_advance ? 'checked' : '' }}>
+                                            wire:click="toggleAdvance({{ $balance->balance_id }})"
+                                            {{ $balance->allow_advance ? 'checked' : '' }}>
                                     </div>
                                 </td>
                                 <td>
@@ -225,13 +234,11 @@
                                     <label class="form-label">Çalışan <span class="text-danger">*</span></label>
 
                                     @if($editMode)
-                                        {{-- Düzenleme: kilitli --}}
                                         <input type="text" class="form-control bg-light" readonly
                                                value="{{ $this->selectedEmployee
                                                    ? $this->selectedEmployee->first_name . ' ' . $this->selectedEmployee->sur_name . ' (' . $this->selectedEmployee->employee_id . ')'
                                                    : '—' }}">
                                     @else
-                                        {{-- Yeni kayıt --}}
                                         <div class="position-relative">
                                             <input type="text"
                                                 class="form-control @error('employee_id') is-invalid @enderror {{ $employeeSelected ? 'bg-light pe-5' : '' }}"
@@ -259,15 +266,10 @@
                                                                 wire:key="emp-{{ $emp->id }}"
                                                                 wire:click="selectEmployee({{ $emp->id }})">
                                                             <span class="flex-grow-1 text-start">
-                                                                <span class="d-block fw-medium">
-                                                                    {!! $this->highlight($emp->first_name . ' ' . $emp->sur_name, $employeeSearch) !!}
+                                                                <span class="fw-medium d-block">
+                                                                    {!! $this->highlight($emp->first_name . ' ' . $emp->sur_name, $bulkSearch) !!}
                                                                 </span>
-                                                                <small class="text-muted">
-                                                                    {{ $emp->employee_id }}
-                                                                    @if($emp->main_department_id)
-                                                                        · {{ $emp->main_department_id }}
-                                                                    @endif
-                                                                </small>
+                                                                <small class="text-muted">{{ $emp->employee_id }}</small>
                                                             </span>
                                                             <i class="ti ti-chevron-right text-muted"></i>
                                                         </button>
@@ -277,7 +279,6 @@
                                                 </div>
                                             @endif
                                         </div>
-
                                     @endif
 
                                     @error('employee_id')
@@ -301,45 +302,29 @@
                                 </div>
 
                                 {{-- YIL --}}
-                                <div class="col-md-6 mb-3">
+                                <div class="col-md-4 mb-3">
                                     <label class="form-label">Yıl <span class="text-danger">*</span></label>
-                                    <select class="form-select @error('year') is-invalid @enderror" wire:model="year">
-                                        <option value="">Seçiniz</option>
-                                        @foreach($years as $y)
-                                            <option value="{{ $y }}">{{ $y }}</option>
-                                        @endforeach
-                                    </select>
-                                    @error('year')
-                                        <div class="invalid-feedback d-block">{{ $message }}</div>
-                                    @enderror
+                                    <input type="number" class="form-control @error('year') is-invalid @enderror"
+                                        wire:model.live="year">
+                                    @error('year') <div class="invalid-feedback">{{ $message }}</div> @enderror
                                 </div>
-
-                                {{-- TOPLAM --}}
+                                {{-- HAKEDİŞ --}}
                                 <div class="col-md-6 mb-3">
-                                    <label class="form-label">Toplam Bakiye <span class="text-danger">*</span></label>
+                                    <label class="form-label">Yıllık Hakediş <span class="text-danger">*</span></label>
                                     <input type="number" step="0.5" min="0"
-                                           class="form-control @error('total_balance') is-invalid @enderror"
-                                           wire:model="total_balance">
-                                    @error('total_balance')
+                                           class="form-control @error('entitlement_days') is-invalid @enderror"
+                                           wire:model.live="entitlement_days">
+                                    @error('entitlement_days')
                                         <div class="invalid-feedback d-block">{{ $message }}</div>
                                     @enderror
                                 </div>
-
                                 {{-- KULLANILAN (bilgi) --}}
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Kullanılan</label>
                                     <input type="text" class="form-control bg-light" readonly
                                            value="{{ number_format((float) $used_balance, 1) }}">
-                                    <small class="text-muted">İzin kayıtlarından otomatik hesaplanır, elle değiştirilemez.</small>
+                                    <small class="text-muted">İzin kayıtlarından otomatik hesaplanır</small>
                                 </div>
-
-                                {{-- KALAN (bilgi) --}}
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Kalan</label>
-                                    <input type="text" class="form-control bg-light" readonly
-                                           value="{{ number_format((float) $total_balance - (float) $used_balance, 1) }}">
-                                </div>
-
                                 {{-- AVANS --}}
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label d-block">Avans İzin</label>
@@ -393,7 +378,7 @@
                     <form wire:submit="bulkAssign">
                         <div class="modal-body">
                             <div class="row mb-3">
-                                <div class="col-md-4 mb-2">
+                                <div class="col-md-6 mb-2">
                                     <label class="form-label">İzin Türü <span class="text-danger">*</span></label>
                                     <select class="form-select @error('bulkLeaveTypeId') is-invalid @enderror"
                                             wire:model="bulkLeaveTypeId">
@@ -406,36 +391,28 @@
                                         <div class="invalid-feedback d-block">{{ $message }}</div>
                                     @enderror
                                 </div>
-                                <div class="col-md-4 mb-2">
+                                <div class="col-md-4 mb-3">
                                     <label class="form-label">Yıl <span class="text-danger">*</span></label>
-                                    <select class="form-select @error('bulkYear') is-invalid @enderror" wire:model="bulkYear">
-                                        <option value="">Seçiniz</option>
-                                        @foreach($years as $y)
-                                            <option value="{{ $y }}">{{ $y }}</option>
-                                        @endforeach
-                                    </select>
-                                    @error('bulkYear')
-                                        <div class="invalid-feedback d-block">{{ $message }}</div>
-                                    @enderror
+                                    <input type="number" class="form-control @error('bulkYear') is-invalid @enderror"
+                                        wire:model.live="bulkYear">
+                                    @error('bulkYear') <div class="invalid-feedback">{{ $message }}</div> @enderror
                                 </div>
-                                <div class="col-md-4 mb-2">
-                                    <label class="form-label">Toplam Bakiye <span class="text-danger">*</span></label>
+                                 <div class="col-md-6 mb-2">
+                                    <label class="form-label">Yıllık Hakediş <span class="text-danger">*</span></label>
                                     <input type="number" step="0.5" min="0"
-                                           class="form-control @error('bulkTotalBalance') is-invalid @enderror"
-                                           wire:model="bulkTotalBalance">
-                                    @error('bulkTotalBalance')
+                                           class="form-control @error('bulkEntitlementDays') is-invalid @enderror"
+                                           wire:model="bulkEntitlementDays">
+                                    @error('bulkEntitlementDays')
                                         <div class="invalid-feedback d-block">{{ $message }}</div>
                                     @enderror
                                 </div>
                             </div>
-
                             <hr>
-
                             <div class="d-flex gap-2 mb-2 flex-wrap">
                                 <div class="flex-grow-1" style="min-width:180px;">
                                     <input type="text" class="form-control"
-                                           placeholder="Çalışan ara..."
-                                           wire:model.live.debounce.300ms="bulkSearch">
+                                        placeholder="Çalışan adı veya TC no ara..."
+                                        wire:model.live.debounce.300ms="bulkSearch">
                                 </div>
                                 <select class="form-select" style="width:auto;" wire:model.live="bulkFilterDepartment">
                                     <option value="">Tüm Departmanlar</option>
@@ -475,7 +452,7 @@
                                                wire:click="toggleBulkEmployee({{ $emp->id }})"
                                                {{ in_array($emp->id, array_map('intval', $bulkEmployeeIds)) ? 'checked' : '' }}>
                                         <span class="flex-grow-1">
-                                            {{ $emp->first_name }} {{ $emp->sur_name }}
+                                            {!! $this->highlight($emp->first_name . ' ' . $emp->sur_name, $bulkSearch) !!}
                                             <small class="text-muted d-block">
                                                 {{ $emp->employee_id }}
                                                 @if($emp->main_department_id)
@@ -542,4 +519,155 @@
             </div>
         </div>
     @endif
+
+    {{-- ══════════ MANUEL TAHAKKUK MODALI ══════════ --}}
+    @if($accrualModalOpen)
+        <div class="modal fade show d-block" tabindex="-1" style="background:rgba(0,0,0,.5); z-index:1050;">
+            <div class="modal-dialog modal-lg modal-dialog-centered">
+                <div class="modal-content">
+
+                    <div class="modal-header">
+                        <h5 class="modal-title">Manuel Tahakkuk</h5>
+                        <button type="button" class="btn-close custom-btn-close"
+                                wire:click="closeAccrualModal" aria-label="Close">
+                            <i class="ti ti-x"></i>
+                        </button>
+                    </div>
+
+                    <div class="modal-body">
+
+                        {{-- Filtreler --}}
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Kural</label>
+                                <select class="form-select" wire:model.live="accrualRuleId">
+                                    <option value="">Tümü</option>
+                                    @foreach($this->accrualRules as $rule)
+                                        <option value="{{ $rule->id }}">{{ $rule->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label">İzin Türü</label>
+                                <select class="form-select" wire:model.live="accrualLeaveTypeId">
+                                    <option value="">Tümü</option>
+                                    @foreach($leaveTypes as $type)
+                                        <option value="{{ $type->leave_type_id }}">{{ $type->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label">Departman</label>
+                                <select class="form-select" wire:model.live="accrualDepartment">
+                                    <option value="">Tümü</option>
+                                    @foreach($departments as $dept)
+                                        <option value="{{ $dept }}">{{ $dept }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2 mb-3">
+                            <button type="button" class="btn btn-primary"
+                                    wire:click="previewAccrual"
+                                    wire:loading.attr="disabled"
+                                    wire:target="previewAccrual">
+                                <span wire:loading.remove wire:target="previewAccrual">
+                                    <i class="ti ti-eye"></i> Önizle
+                                </span>
+                                <span wire:loading wire:target="previewAccrual">
+                                    <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                                    Yükleniyor...
+                                </span>
+                            </button>
+                            @if($accrualTotal > 0)
+                                <span class="badge bg-info-transparent text-info">
+                                    {{ $accrualTotal }} kayıt tahakkuk bekliyor
+                                </span>
+                            @endif
+                        </div>
+
+                        <div class="alert alert-info py-2 px-3">
+                            <small>
+                                <i class="ti ti-info-circle"></i>
+                                aTahakkuk, çalışanın kuralındaki izin türlerinin ayarlarına göre hesaplanır.
+                                Zaten tahakkuk edilmiş dönemler atlanır.
+                            </small>
+                        </div>
+
+                        {{-- Önizleme tablosu --}}
+                        @if(!empty($accrualPreview))
+                            <div class="table-responsive" style="max-height:340px; overflow-y:auto;">
+                                <table class="table table-sm table-bordered mb-0">
+                                    <thead class="thead-light" style="position:sticky; top:0;">
+                                        <tr>
+                                            <th>Çalışan</th>
+                                            <th>İzin Türü</th>
+                                            <th class="text-center">Dönem</th>
+                                            <th class="text-center">Gün</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($accrualPreview as $row)
+                                            <tr>
+                                                <td>
+                                                    {{ $row['employee'] }}
+                                                    <small class="text-muted d-block">{{ $row['employee_no'] }}</small>
+                                                </td>
+                                                <td>{{ $row['type'] }}</td>
+                                                <td class="text-center">{{ $row['period'] }}</td>
+                                                <td class="text-center fw-medium">{{ number_format($row['days'], 2) }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            @if($accrualTotal > 100)
+                                <small class="text-muted d-block mt-2">
+                                    İlk 100 kayıt gösteriliyor. Uygulandığında
+                                    <strong>{{ $accrualTotal }}</strong> kayıt işlenecek.
+                                </small>
+                            @endif
+                        @elseif($accrualPreviewed && $accrualTotal === 0)
+                            @if(!empty($accrualPreview))
+                                {{-- tablo --}}
+                                ...
+                            @elseif($accrualPreviewed && $accrualTotal === 0)
+                                <div class="alert alert-light py-2 px-3 mb-0">
+                                    <small class="text-muted">
+                                        <i class="ti ti-check"></i>
+                                        Seçili filtreye uygun tahakkuk bekleyen kayıt yok.
+                                    </small>
+                                </div>
+                            @endif
+                        @endif
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light" wire:click="closeAccrualModal">
+                            Vazgeç
+                        </button>
+                        <button type="button" class="btn btn-success"
+                                wire:click="applyAccrual"
+                                wire:loading.attr="disabled"
+                                wire:target="applyAccrual"
+                                @disabled(empty($accrualPreview))>
+                            <span wire:loading.remove wire:target="applyAccrual">
+                                <i class="ti ti-check"></i> Tahakkuk Et
+                            </span>
+                            <span wire:loading wire:target="applyAccrual">
+                                <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                                İşleniyor...
+                            </span>
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    @endif
+
 </div>
