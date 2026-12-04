@@ -8,16 +8,29 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Eski kolonları kaldır
-        Schema::table('leave_balances', function (Blueprint $table) {
-            $table->dropColumn(['total_balance', 'remaining_balance']);
-        });
+        // ══ ESKİ KOLONLARI KALDIR ══
+        $drop = [];
 
-        Schema::table('leave_balances', function (Blueprint $table) {
-            $table->dropColumn(['carried_over_days', 'carry_over_applied']);
-        });
+        foreach (['total_balance', 'remaining_balance', 'carried_over_days', 'carry_over_applied'] as $col) {
+            if (Schema::hasColumn('leave_balances', $col)) {
+                $drop[] = $col;
+            }
+        }
 
-        // Yeni tanım: total = entitlement, remaining = entitlement - used
+        if (!empty($drop)) {
+            Schema::table('leave_balances', function (Blueprint $table) use ($drop) {
+                $table->dropColumn($drop);
+            });
+        }
+
+        // ══ entitlement_days — yoksa ekle ══
+        if (!Schema::hasColumn('leave_balances', 'entitlement_days')) {
+            Schema::table('leave_balances', function (Blueprint $table) {
+                $table->decimal('entitlement_days', 5, 2)->default(0)->after('year');
+            });
+        }
+
+        // ══ GENERATED COLUMNS — koşulsuz ekle ══
         Schema::table('leave_balances', function (Blueprint $table) {
             $table->decimal('total_balance', 5, 2)
                   ->storedAs('entitlement_days')
@@ -36,14 +49,8 @@ return new class extends Migration
         });
 
         Schema::table('leave_balances', function (Blueprint $table) {
-            $table->decimal('carried_over_days', 5, 2)->default(0)->after('year');
-            $table->boolean('carry_over_applied')->default(false)->after('max_advance_days');
-            $table->decimal('total_balance', 5, 2)
-                  ->storedAs('carried_over_days + entitlement_days')
-                  ->after('entitlement_days');
-            $table->decimal('remaining_balance', 5, 2)
-                  ->storedAs('total_balance - used_balance')
-                  ->after('used_balance');
+            $table->decimal('total_balance', 5, 2)->default(0)->after('entitlement_days');
+            $table->decimal('remaining_balance', 5, 2)->default(0)->after('used_balance');
         });
     }
 };

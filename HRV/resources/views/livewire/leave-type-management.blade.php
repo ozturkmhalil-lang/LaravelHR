@@ -269,7 +269,7 @@
 
                             {{-- ══════════ SEKME 1: GENEL ══════════ --}}
                             @if($activeTab === 'general')
-                                <div class="row">
+                                <div class="row" wire:key="tab-general">
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label">Ad <span class="text-danger">*</span></label>
                                         <input type="text" class="form-control @error('name') is-invalid @enderror"
@@ -344,7 +344,7 @@
 
                             {{-- ══════════ SEKME 2: HESAPLAMA ══════════ --}}
                             @elseif($activeTab === 'calc')
-                                <div class="row">
+                                <div class="row" wire:key="tab-calc">
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label">Birim <span class="text-danger">*</span></label>
                                         <select class="form-select" wire:model.live="unit">
@@ -490,7 +490,7 @@
                                 @endphp
 
                                 @if($hasEntitlement)
-                                    <div class="row">
+                                    <div class="row" wire:key="tab-accrual">
                                         {{-- Hak Ediş Periyodu --}}
                                         <div class="col-md-4 mb-3">
                                             <label class="form-label">Hak Ediş Periyodu <span class="text-danger">*</span></label>
@@ -603,7 +603,7 @@
 
                             {{-- ══════════ SEKME 4: KURALLAR ══════════ --}}
                             @elseif($activeTab === 'rules')
-                                <div class="row">
+                                <div class="row" wire:key="tab-rules">
                                     {{-- Eksi bakiye --}}
                                     <div class="col-md-4 mb-3">
                                         <label class="form-label">
@@ -675,18 +675,21 @@
                                             </label>
                                         </div>
                                     </div>
-
                                     <div class="col-md-4 mb-3">
                                         <label class="form-label d-block">Geriye Dönük Talep</label>
                                         <div class="form-check form-switch mt-2">
                                             <input class="form-check-input" type="checkbox"
-                                                   wire:model="allows_backdated" id="lt_back">
+                                                wire:click="$toggle('allows_backdated')"
+                                                {{ !$allows_backdated ? 'checked' : '' }}
+                                                id="lt_back">
                                             <label class="form-check-label" for="lt_back">
-                                                İzin verilir
+                                                İzin verilmez
                                             </label>
                                         </div>
+                                        <small class="text-muted">
+                                            Kapalıysa geriye dönük talep yapılabilir
+                                        </small>
                                     </div>
-
                                     {{-- Onay Gereksinimi --}}
                                     <div class="col-md-4 mb-3">
                                         <label class="form-label d-block">Onay Gereksinimi</label>

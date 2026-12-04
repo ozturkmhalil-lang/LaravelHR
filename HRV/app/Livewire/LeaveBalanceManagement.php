@@ -150,7 +150,7 @@ class LeaveBalanceManagement extends Component
             'employee_id'        => 'required|exists:employees,id',
             'leave_type_id'      => 'required|exists:leave_types,leave_type_id',
             'year'               => 'required|integer|min:2020|max:2100',
-            'entitlement_days'   => 'required|numeric|min:0',
+            'entitlement_days'   => 'required|numeric',
             'allow_advance'      => 'boolean',
             'max_advance_days'   => 'nullable|integer|min:0|max:365',
         ];
@@ -161,7 +161,6 @@ class LeaveBalanceManagement extends Component
         return [
             'entitlement_days.required' => 'Yıllık hakediş zorunludur.',
             'entitlement_days.numeric'  => 'Yıllık hakediş sayısal olmalıdır.',
-            'entitlement_days.min'      => 'Yıllık hakediş 0 veya daha büyük olmalıdır.',
         ];
     }
 
@@ -660,7 +659,7 @@ class LeaveBalanceManagement extends Component
         $this->validate([
             'bulkLeaveTypeId'     => 'required|exists:leave_types,leave_type_id',
             'bulkYear'            => 'required|integer|min:2020|max:2100',
-            'bulkEntitlementDays' => 'required|numeric|min:0',
+            'bulkEntitlementDays' => 'required|numeric',
             'bulkEmployeeIds'     => 'required|array|min:1',
         ], [
             'bulkLeaveTypeId.required'     => 'İzin türü seçimi zorunludur.',

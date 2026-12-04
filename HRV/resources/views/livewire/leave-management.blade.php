@@ -389,6 +389,27 @@
                                     @error('end_date') <div class="invalid-feedback">{{ $message }}</div> @enderror
                                 </div>
                                 @endif
+                                @php
+                                    $selectedType = $this->leaveTypes->firstWhere('leave_type_id', $leave_type_id);
+                                    $canHalfDay   = $selectedType
+                                                    && $selectedType->allows_half_day
+                                                    && $start_date
+                                                    && $start_date === $end_date;
+                                @endphp
+
+                                @if($canHalfDay)
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">Süre</label>
+                                        <div class="form-check form-switch mt-2">
+                                            <input class="form-check-input" type="checkbox"
+                                                wire:model.live="halfDay" id="half_day">
+                                            <label class="form-check-label" for="half_day">
+                                                Yarım Gün (0.5)
+                                            </label>
+                                        </div>
+                                        <small class="text-muted">İşaretlenmezse tam gün sayılır</small>
+                                    </div>
+                                @endif
                                 <!-- Start Time (hourly only) -->
                                 @if($selectedUnit === 'hour')
                                 <div class="col-md-6 mb-3" id="start-time-field">
@@ -419,6 +440,9 @@
                                     <label class="form-label">Duration</label>
                                     <input type="number" wire:model="duration" class="form-control" readonly disabled>
                                     <small class="text-muted">Otomatik hesaplanır</small>
+                                    @error('duration')
+                                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                                    @enderror
                                 </div>
                                 @endif
                                 {{-- Duration (hourly only) --}}
@@ -491,6 +515,29 @@
                                         @endif
                                     </div>
                                 </div>
+                                @php
+                                    $selectedType = $this->leaveTypes->firstWhere('leave_type_id', $leave_type_id);
+                                @endphp
+
+                                @if($selectedType?->requires_document)
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">
+                                            Belge <span class="text-danger">*</span>
+                                        </label>
+                                        <input type="file"
+                                            class="form-control @error('document') is-invalid @enderror"
+                                            wire:model="document"
+                                            accept=".pdf,.jpg,.jpeg,.png">
+                                        <small class="text-muted">PDF, JPG veya PNG · Max 5 MB</small>
+
+                                        <div wire:loading wire:target="document" class="text-muted small mt-1">
+                                            <span class="spinner-border spinner-border-sm me-1"></span>
+                                            Yükleniyor...
+                                        </div>
+
+                                        @error('document') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
+                                    </div>
+                                @endif
                             </div>
                             {{-- Ret Sebebi (sadece reddedilmiş izinlerde) --}}
                             @if(($viewMode ?? false) && $status === 'rejected')

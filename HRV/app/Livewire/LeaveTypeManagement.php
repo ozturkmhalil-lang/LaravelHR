@@ -439,7 +439,7 @@ class LeaveTypeManagement extends Component
         $this->requires_substitute = false;
         $this->min_request_days    = null;
         $this->advance_notice_days = 0;
-        $this->allows_backdated    = false;
+        $this->allows_backdated    = True;
 
         $this->seniorityRules      = [];
         $this->activeTab           = 'general';

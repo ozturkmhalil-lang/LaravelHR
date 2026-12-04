@@ -161,7 +161,7 @@
                                 <td>{{ number_format($balance->entitlement_days, 0) }}</td>
 
                                 {{-- KULLANILAN --}}
-                                <td>{{ number_format($balance->used_balance, 0) }}</td>
+                                <td>{{ number_format($balance->used_balance, $balance->used_balance == floor($balance->used_balance) ? 0 : 1) }}</td>
 
                                 {{-- KALAN --}}
                                 <td>
@@ -311,7 +311,7 @@
                                 {{-- HAKEDİŞ --}}
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Yıllık Hakediş <span class="text-danger">*</span></label>
-                                    <input type="number" step="0.5" min="0"
+                                    <input type="number" step="0.5"
                                            class="form-control @error('entitlement_days') is-invalid @enderror"
                                            wire:model.live="entitlement_days">
                                     @error('entitlement_days')
@@ -399,7 +399,7 @@
                                 </div>
                                  <div class="col-md-6 mb-2">
                                     <label class="form-label">Yıllık Hakediş <span class="text-danger">*</span></label>
-                                    <input type="number" step="0.5" min="0"
+                                    <input type="number" step="0.5"
                                            class="form-control @error('bulkEntitlementDays') is-invalid @enderror"
                                            wire:model="bulkEntitlementDays">
                                     @error('bulkEntitlementDays')

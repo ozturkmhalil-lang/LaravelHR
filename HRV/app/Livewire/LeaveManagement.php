@@ -12,10 +12,12 @@ use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
 use Carbon\Carbon;
+use Livewire\WithFileUploads;
 
 class LeaveManagement extends Component
 {
     use WithPagination;
+    use WithFileUploads;
 
     protected $paginationTheme = 'bootstrap';
 
@@ -60,6 +62,7 @@ class LeaveManagement extends Component
     public $advanceAgreed = false;
     public $pendingLeaveId = null;
     public $pendingStatus = null;
+    public $document;
 
     protected function rules(): array
     {
@@ -269,6 +272,48 @@ class LeaveManagement extends Component
         $this->calculateDuration();
         $this->validate();
 
+        $type = LeaveType::find($this->leave_type_id);
+
+        if ($type) {
+            // 1. Min. talep süresi
+            if ($type->min_request_days && (float) $this->duration < (float) $type->min_request_days) {
+                $this->addError('duration',
+                    'Bu izin türünde en az ' . $type->min_request_days . ' gün talep edilebilir.');
+                return;
+            }
+
+            // 2. Önceden bildirim
+            if ((int) $type->advance_notice_days > 0) {
+                $minStart = now()->addDays((int) $type->advance_notice_days)->startOfDay();
+
+                if (Carbon::parse($this->start_date)->lt($minStart)) {
+                    $this->addError('start_date',
+                        'Bu izin türü en az ' . $type->advance_notice_days . ' gün önceden talep edilmelidir.');
+                    return;
+                }
+            }
+
+            // 3. Geriye dönük talep
+            if (!$type->allows_backdated
+                && Carbon::parse($this->start_date)->lt(now()->startOfDay())) {
+                $this->addError('start_date',
+                    'Bu izin türünde geriye dönük talep yapılamaz.');
+                return;
+            }
+
+            // ══ BELGE ZORUNLULUĞU ══
+            if ($type && $type->requires_document) {
+                $this->validate([
+                    'document' => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120',
+                ], [
+                    'document.required' => 'Bu izin türü için belge yüklemek zorunludur.',
+                    'document.mimes'    => 'Belge PDF, JPG veya PNG olmalıdır.',
+                    'document.max'      => 'Belge en fazla 5 MB olabilir.',
+                ]);
+            }
+
+        }
+
         // ══ ÇAKIŞMA KONTROLÜ ══
         $newStart = Carbon::parse($this->start_date)->format('Y-m-d');
         $newEnd   = ($this->selectedUnit === 'hour' || empty($this->end_date))
@@ -332,6 +377,12 @@ class LeaveManagement extends Component
         } else {
             $leave = Leave::create($data);
             $message = 'İzin talebi oluşturuldu.';
+        }
+
+        if ($this->document) {
+            $path = $this->document->store('leave-documents', 'public');
+            $leave->document_path = $path;
+            $leave->save();
         }
 
         // ══════════════════════════════════════
@@ -680,7 +731,7 @@ class LeaveManagement extends Component
         $this->reset([
             'leave_id', 'company_id', 'leave_type_id',
             'start_date', 'end_date', 'start_time', 'end_time',
-            'duration', 'location', 'reason', 'halfDay',
+            'duration', 'location', 'reason', 'halfDay','document',
         ]);
 
         $this->employee_id  = auth()->id();

@@ -59,7 +59,9 @@ class LeaveBalanceService
             ->where('year', $year)
             ->first();
 
-        // Bakiye yeterli
+        // ══════════════════════════════════════
+        // BAKİYE YETERLİ
+        // ══════════════════════════════════════
         if ($remaining >= $duration) {
             return [
                 'ok' => true, 'requires_approval' => false,
@@ -72,16 +74,28 @@ class LeaveBalanceService
         $advanceDays = round($duration - $remaining, 2);
         $unitLabel   = $type->unit === 'hour' ? 'saat' : 'gün';
 
-        // ── Avans ayarı: kişi bazlı, yoksa tür varsayılanı ──
-        $allowAdvance = $balance ? (bool) $balance->allow_advance : false;
-        $maxAdvance   = $balance ? (float) $balance->max_advance_days : 0;
+        // ══════════════════════════════════════
+        // 1. TÜR SEVİYESİNDE EKSİ BAKİYE VAR MI?
+        // ══════════════════════════════════════
+        $typeAllowsNegative = (bool) $type->negative_unlimited
+            || ($type->negative_days !== null && (float) $type->negative_days > 0);
 
-        if (!$allowAdvance && ($type->allow_advance ?? false)) {
-            $allowAdvance = true;
-            $maxAdvance   = (float) ($type->max_advance_days ?? 0);
+        if (!$typeAllowsNegative) {
+            return [
+                'ok' => false, 'requires_approval' => false,
+                'remaining' => $remaining, 'duration' => $duration,
+                'advance_days' => $advanceDays, 'max_advance' => 0,
+                'message' => 'Yetersiz izin bakiyesi. Kalan: ' . $remaining
+                           . ' ' . $unitLabel . ', talep: ' . $duration . ' ' . $unitLabel
+                           . '. Bu izin türünde eksi bakiye kullanılamaz.',
+            ];
         }
 
-        // Avans kapalı → engelle
+        // ══════════════════════════════════════
+        // 2. KİŞİYE AVANS VERİLMİŞ Mİ?
+        // ══════════════════════════════════════
+        $allowAdvance = $balance ? (bool) $balance->allow_advance : false;
+
         if (!$allowAdvance) {
             return [
                 'ok' => false, 'requires_approval' => false,
@@ -89,23 +103,40 @@ class LeaveBalanceService
                 'advance_days' => $advanceDays, 'max_advance' => 0,
                 'message' => 'Yetersiz izin bakiyesi. Kalan: ' . $remaining
                            . ' ' . $unitLabel . ', talep: ' . $duration . ' ' . $unitLabel
-                           . '. Bu çalışan için avans izin tanımlı değil.',
+                           . '. Bu çalışana avans izin tanımlı değil.',
             ];
         }
 
-        // Limit aşıldı → engelle
+        // ══════════════════════════════════════
+        // 3. LİMİT HESABI
+        // ══════════════════════════════════════
+        $maxAdvance = (bool) $type->negative_unlimited
+            ? PHP_FLOAT_MAX
+            : (float) $type->negative_days;
+
+        // Kişiye özel limit daha küçükse onu kullan
+        if ($balance && (float) $balance->max_advance_days > 0) {
+            $maxAdvance = min($maxAdvance, (float) $balance->max_advance_days);
+        }
+
         if ($advanceDays > $maxAdvance) {
+            $limitText = $maxAdvance === PHP_FLOAT_MAX
+                ? 'sınırsız'
+                : $maxAdvance . ' ' . $unitLabel;
+
             return [
                 'ok' => false, 'requires_approval' => false,
                 'remaining' => $remaining, 'duration' => $duration,
                 'advance_days' => $advanceDays, 'max_advance' => $maxAdvance,
                 'message' => 'Avans limiti aşıldı. Kalan: ' . $remaining
                            . ' ' . $unitLabel . ', talep: ' . $duration . ' ' . $unitLabel
-                           . '. En fazla ' . $maxAdvance . ' ' . $unitLabel . ' avans verilebilir.',
+                           . '. En fazla ' . $limitText . ' avans verilebilir.',
             ];
         }
 
-        // Avans onayı gerekiyor
+        // ══════════════════════════════════════
+        // AVANS ONAYI GEREKİYOR
+        // ══════════════════════════════════════
         return [
             'ok' => true, 'requires_approval' => true,
             'remaining' => $remaining, 'duration' => $duration,
@@ -119,8 +150,11 @@ class LeaveBalanceService
      */
     public static function advanceConsentText(float $advanceDays, float $maxAdvance, string $unitLabel = 'gün'): string
     {
-        return 'Bu izin talebini onayladığımda, ' . $advanceDays . ' ' . $unitLabel . ' izin bakiyemi avans olarak kullanmış olacağım. '
+        $limitText = $maxAdvance >= PHP_FLOAT_MAX ? 'sınırsız' : $maxAdvance . ' ' . $unitLabel;
+
+        return 'Bu izin talebini onayladığımda, ' . $advanceDays . ' ' . $unitLabel
+             . ' izin bakiyemi avans olarak kullanmış olacağım. '
              . 'Kalan bakiyem eksiye düşecek ve ileride hak edeceğim izinlerden düşülecektir. '
-             . 'Avans limitim ' . $maxAdvance . ' ' . $unitLabel . 'dır. Bu durumu kabul ediyorum.';
+             . 'Avans limitim ' . $limitText . 'dır. Bu durumu kabul ediyorum.';
     }
 }

@@ -76,7 +76,7 @@ class LeaveAccrualService
     /**
      * Tek çalışan + tür için tahakkuk gerekiyor mu?
      */
-    private static function checkAccrual(Employee $emp, LeaveType $type, LeaveRule $rule): ?array
+    public static function checkAccrual(Employee $emp, LeaveType $type, LeaveRule $rule): ?array
     {
         // 1. Kıdem kapısı
         $seniorityDays = (int) $emp->hired_on->diffInDays(now());
@@ -127,7 +127,7 @@ class LeaveAccrualService
     /**
      * Dönem başlangıç tarihi
      */
-    private static function periodStart(Employee $emp, LeaveType $type): ?Carbon
+    public static function periodStart(Employee $emp, LeaveType $type): ?Carbon
     {
         $now = now();
 
@@ -161,7 +161,7 @@ class LeaveAccrualService
     /**
      * Gün sayısı hesabı
      */
-    private static function entitlementFor(Employee $emp, LeaveType $type, Carbon $periodStart): float
+    public static function entitlementFor(Employee $emp, LeaveType $type, Carbon $periodStart): float
     {
         $years = (int) $emp->hired_on->diffInYears($periodStart);
 

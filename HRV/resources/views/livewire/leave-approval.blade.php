@@ -201,6 +201,19 @@
                                 <td>{{ \Carbon\Carbon::parse($leave->start_date)->format('d.m.Y') }}</td>
                                 <td>{{ $leave->end_date ? \Carbon\Carbon::parse($leave->end_date)->format('d.m.Y') : '—' }}</td>
 
+                                @if($this->viewLeave?->document_path)
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Belge</label>
+                                        <div>
+                                            <a href="{{ asset('storage/' . $this->viewLeave->document_path) }}"
+                                            target="_blank"
+                                            class="btn btn-sm btn-outline-primary">
+                                                <i class="ti ti-file-download"></i> Belgeyi Görüntüle
+                                            </a>
+                                        </div>
+                                    </div>
+                                @endif
+
                                 {{-- Süre --}}
                                 <td>{{ $leave->duration }} {{ $leave->leaveType->unit === 'hour' ? 'saat' : 'gün' }}</td>
 
@@ -240,6 +253,13 @@
                                     @else
                                         <a href="javascript:void(0);" wire:click="viewLeaveDetail({{ $leave->leave_id }})" title="Detay">
                                             <i class="ti ti-eye"></i>
+                                        </a>
+                                    @endif
+
+                                    @if($leave->document_path)
+                                        <a href="{{ asset('storage/' . $leave->document_path) }}" target="_blank"
+                                        title="Belge" class="me-2">
+                                            <i class="ti ti-paperclip"></i>
                                         </a>
                                     @endif
                                 </td>
