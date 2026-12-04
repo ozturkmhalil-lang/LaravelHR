@@ -48,6 +48,11 @@ function makeEmployee(array $overrides = []): Employee
  */
 function makeRule(array $overrides = []): LeaveRule
 {
+    // Yeni genel kural oluşturulacaksa, mevcut genel kuralı kaldır
+    if (!empty($overrides['is_default'])) {
+        LeaveRule::where('is_default', 1)->update(['is_default' => 0]);
+    }
+
     return LeaveRule::create(array_merge([
         'code'       => 'TEST-' . uniqid(),
         'name'       => 'Test Kuralı',
@@ -55,6 +60,7 @@ function makeRule(array $overrides = []): LeaveRule
         'is_default' => 0,
     ], $overrides));
 }
+
 
 /**
  * Test izin türü
